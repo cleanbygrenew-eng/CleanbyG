@@ -15,7 +15,7 @@
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v42';
+    var APP_VERSION = '20260406-v43';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -988,7 +988,13 @@ function saveCliente(){
   showToast(msg);
   console.log('Procedimientos guardados:', procsSec);
 }
-function renderClientes(){const tb=document.getElementById('tb-clientes');if(!clientes.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">👤</div><p>Sin clientes aún</p></div></td></tr>';return}const sorted=[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));tb.innerHTML=sorted.map(c=>`<tr><td><div class="name-cell"><div class="avatar" style="background:${aC(c.nombre)};color:white">${c.nombre[0].toUpperCase()}</div>${c.nombre}</div></td><td>${c.tel||'—'}</td><td style="font-size:12.5px;color:var(--muted);max-width:140px">${c.dir||'—'}</td><td><span class="badge badge-green">${c.freq}</span></td><td style="font-weight:600">${c.precio?'$'+Number(c.precio).toLocaleString():'—'}</td><td><span class="badge badge-blue">${(c.taskIds||[]).length} tareas</span></td><td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editCliente(${c.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="editProcedimientos(${c.id})" title="Procedimientos">📋</button><button class="btn btn-danger btn-sm" onclick="delCliente(${c.id})">×</button></td></tr>`).join('')}
+function renderClientes(){const tb=document.getElementById('tb-clientes');if(!clientes.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">👤</div><p>Sin clientes aún</p></div></td></tr>';return}const sorted=[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));tb.innerHTML=sorted.map(c=>`<tr><td><div class="name-cell"><div class="avatar" style="background:${aC(c.nombre)};color:white">${c.nombre[0].toUpperCase()}</div>${c.nombre}</div></td><td>${c.tel||'—'}</td><td style="font-size:12.5px;color:var(--muted);max-width:140px">${c.dir||'—'}</td><td><span class="badge badge-green">${c.freq}</span></td><td style="font-weight:600">${c.precio?'$'+Number(c.precio).toLocaleString():'—'}</td><td><span class="badge badge-blue">${(c.taskIds||[]).length} tareas</span></td><td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editCliente(${c.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="editProcedimientos(${c.id})" title="Procedimientos">📋</button><button class="btn btn-ghost btn-sm" onclick="toggleVisibleEquipo(${c.id})" title="${c.visibleEquipo===false?'Oculto para el equipo (clic para mostrar)':'Visible para el equipo (clic para ocultar)'}">${c.visibleEquipo===false?'🚫':'👁️'}</button><button class="btn btn-danger btn-sm" onclick="delCliente(${c.id})">×</button></td></tr>`).join('')}
+function toggleVisibleEquipo(id){
+  var c=clientes.find(function(x){return x.id===id;});if(!c)return;
+  c.visibleEquipo=(c.visibleEquipo===false);
+  saveAll();renderClientes();
+  showToast(c.visibleEquipo?'👁️ '+c.nombre+' visible para el equipo':'🚫 '+c.nombre+' oculto para el equipo');
+}
 function editClienteTareas(id){
   const c=clientes.find(x=>x.id===id);if(!c)return;
   document.getElementById('edit-cliente-id').value=id;
@@ -1615,7 +1621,7 @@ function renderTeamView(){
 
 
 function buildClientesTeam(){
-  var lista=[...clientes].sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es');});
+  var lista=clientes.filter(function(c){return c.visibleEquipo!==false;}).sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es');});
   if(!lista.length)return '';
   var iconosC={'Baños':'🛁','Cocina':'🍳','Desempolvado':'🧹','Aspirado':'🌀','Vidrios':'🪟','General':'🏠','Otros':'📋'};
   var h='<div style="margin-top:16px"><details class="team-cita-card" style="border-left-color:var(--blue)"><summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><div class="tc-client">👥 Clientes ('+lista.length+')</div><span style="font-size:18px;color:var(--muted)">⌄</span></summary><div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px">';
@@ -1624,6 +1630,13 @@ function buildClientesTeam(){
     if(c.dir)h+='<div class="tc-meta">📍 '+c.dir+'</div>';
     if(c.freq)h+='<div class="tc-meta">🔁 '+c.freq+'</div>';
     if(c.procedimientos)h+='<div style="background:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.6;white-space:pre-line"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:600;margin-bottom:4px">📋 Procedimientos generales</div>'+c.procedimientos+'</div>';
+    var tks=c.taskIds||[];
+    if(tks.length){
+      var secT={};tks.forEach(function(tk){var sc=tk.seccion||'General';if(!secT[sc])secT[sc]=[];secT[sc].push(tk.t||tk.texto||'Tarea');});
+      h+='<div style="background:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.6"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:600;margin-bottom:8px">🧹 Tareas de esta casa</div>';
+      Object.entries(secT).forEach(function(e){h+='<div style="margin-bottom:6px"><div style="font-weight:600;font-size:12px;color:var(--sage);margin-bottom:2px">'+(iconosC[e[0]]||'📋')+' '+e[0]+'</div>'+e[1].map(function(t){return '<div>• '+t+'</div>';}).join('')+'</div>';});
+      h+='</div>';
+    }
     var ps=c.procedimientosSec||{};
     if(Object.keys(ps).length){
       h+='<div style="background:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.6"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:600;margin-bottom:8px">📋 Procedimientos por área</div>';
