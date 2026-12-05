@@ -15,7 +15,7 @@
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v41';
+    var APP_VERSION = '20260406-v42';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -621,7 +621,6 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       <div class="form-group"><label>Tipo de servicio</label><input id="ci-tipo" placeholder="Ej: Limpieza general"></div>
       <div class="form-group"><label>Fecha</label><input id="ci-fecha" type="date" min="2020-01-01" max="2030-12-31"></div>
       <div class="form-group"><label>Hora</label><input id="ci-hora" type="time"></div>
-      <div class="form-group" style="grid-column:1/-1"><label>Especificaciones</label><textarea id="ci-notas" rows="2" placeholder="Instrucciones especiales..."></textarea></div>
     </div>
     <div class="modal-sep">👥 ¿Quién va a esta casa?</div>
     <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Selecciona los miembros que van este día y su hora de llegada</p>
@@ -1195,7 +1194,6 @@ function saveCita(){
       citaExistente.tipo=document.getElementById('ci-tipo').value||'Limpieza';
       citaExistente.fecha=fecha;
       citaExistente.hora=document.getElementById('ci-hora').value;
-      citaExistente.notas=document.getElementById('ci-notas').value;
       citaExistente.taskIds=c?.taskIds||[];
       citaExistente.assignments=assignments;
       citaExistente.miembrosAsignados=miembrosAsignados;
@@ -1203,10 +1201,10 @@ function saveCita(){
     delete modal.dataset.editId;
     modal.querySelector('h3').textContent='Nueva cita';
   } else {
-    citas.push({id:Date.now(),cliId:parseInt(cliId),cliNombre:c?.nombre||'Cliente',dir:c?.dir||'',tipo:document.getElementById('ci-tipo').value||'Limpieza',fecha,hora:document.getElementById('ci-hora').value,notas:document.getElementById('ci-notas').value,taskIds:c?.taskIds||[],assignments,miembrosAsignados,tasksDone:{},estado:'Pendiente'});
+    citas.push({id:Date.now(),cliId:parseInt(cliId),cliNombre:c?.nombre||'Cliente',dir:c?.dir||'',tipo:document.getElementById('ci-tipo').value||'Limpieza',fecha,hora:document.getElementById('ci-hora').value,notas:'',taskIds:c?.taskIds||[],assignments,miembrosAsignados,tasksDone:{},estado:'Pendiente'});
   }
   saveAll();closeModal('m-cita');
-  document.getElementById('ci-notas').value='';document.getElementById('ci-tipo').value='';
+  document.getElementById('ci-tipo').value='';
   renderAgenda();renderDashboard();
 }
 function renderAgenda(){const w=document.getElementById('agenda-wrap');if(!citas.length){w.innerHTML='<div class="empty card"><div class="e-icon">📅</div><p>Sin citas aún</p></div>';return}const sorted=[...citas].sort((a,b)=>a.fecha.localeCompare(b.fecha)),byDay={};sorted.forEach(c=>{if(!byDay[c.fecha])byDay[c.fecha]=[];byDay[c.fecha].push(c)});w.innerHTML=Object.entries(byDay).map(([f,arr])=>`<div class="agenda-day"><div class="agenda-day-label">${fmtF(f)}</div>${arr.map(c=>`<div class="agenda-event"><div class="event-dot" style="background:${c.estado==='Completada'?'var(--sage)':'var(--terra)'}"></div><div class="event-time">${c.hora||'—'}</div><div class="event-info"><strong>${c.cliNombre}</strong><span>${c.tipo||'Limpieza'}${c.notas?' · '+c.notas:''}</span></div><div class="event-actions"><span class="badge ${c.estado==='Completada'?'badge-green':(c.estado==='Cancelada'?'badge-red':'badge-orange')}">${c.estado}</span><button class="btn btn-ghost btn-sm" onclick="toggleCita(${c.id})">${c.estado==='Completada'?'↩':'✓'}</button><button class="btn btn-ghost btn-sm" onclick="editCita(${c.id})">✏️</button><button class="btn btn-danger btn-sm" onclick="delCita(${c.id})">×</button></div></div>`).join('')}</div>`).join('')}
@@ -1229,7 +1227,6 @@ function editCita(id){
   fechaInput.value=c.fecha;
   document.getElementById('ci-hora').value=c.hora||'';
   document.getElementById('ci-tipo').value=c.tipo||'Limpieza';
-  document.getElementById('ci-notas').value=c.notas||'';
   // Bug 9: render member rows first, THEN check the right ones
   renderMemberRows();
   setTimeout(function(){
@@ -1610,10 +1607,33 @@ function renderTeamView(){
   }
 
   if(!misCitas.length){
-    cont.innerHTML='<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias;
+    cont.innerHTML='<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias+buildClientesTeam();
   } else {
-    cont.innerHTML='<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
+    cont.innerHTML='<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias+buildClientesTeam();
   }
+}
+
+
+function buildClientesTeam(){
+  var lista=[...clientes].sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es');});
+  if(!lista.length)return '';
+  var iconosC={'Baños':'🛁','Cocina':'🍳','Desempolvado':'🧹','Aspirado':'🌀','Vidrios':'🪟','General':'🏠','Otros':'📋'};
+  var h='<div style="margin-top:16px"><details class="team-cita-card" style="border-left-color:var(--blue)"><summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><div class="tc-client">👥 Clientes ('+lista.length+')</div><span style="font-size:18px;color:var(--muted)">⌄</span></summary><div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px">';
+  lista.forEach(function(c){
+    h+='<details style="border-bottom:1px solid var(--border);padding:8px 0"><summary style="cursor:pointer;font-weight:600;font-size:14px">'+c.nombre+'</summary><div style="margin-top:8px">';
+    if(c.dir)h+='<div class="tc-meta">📍 '+c.dir+'</div>';
+    if(c.freq)h+='<div class="tc-meta">🔁 '+c.freq+'</div>';
+    if(c.procedimientos)h+='<div style="background:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.6;white-space:pre-line"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:600;margin-bottom:4px">📋 Procedimientos generales</div>'+c.procedimientos+'</div>';
+    var ps=c.procedimientosSec||{};
+    if(Object.keys(ps).length){
+      h+='<div style="background:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.6"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:600;margin-bottom:8px">📋 Procedimientos por área</div>';
+      Object.entries(ps).forEach(function(e){h+='<div style="margin-bottom:8px"><div style="font-weight:600;font-size:12px;color:var(--sage);margin-bottom:3px">'+(iconosC[e[0]]||'📋')+' '+e[0]+'</div><div style="white-space:pre-line">'+e[1]+'</div></div>';});
+      h+='</div>';
+    }
+    h+='</div></details>';
+  });
+  h+='</div></details></div>';
+  return h;
 }
 
 function toggleTeamTask(citaId,taskKey){citaId=Number(citaId);const c=citas.find(x=>x.id===citaId);if(!c)return;if(!c.tasksDone)c.tasksDone={};c.tasksDone[taskKey]=!c.tasksDone[taskKey];saveAll();renderTeamView();}
