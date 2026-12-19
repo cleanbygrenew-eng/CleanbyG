@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v45';
+    var APP_VERSION = '20260406-v46';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -453,6 +453,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       <div class="nav-item" onclick="showPage('tareas')"><span class="ni">📋</span> Tareas</div>
       <div class="nav-item" onclick="showPage('ingresos')"><span class="ni">💰</span> Ingresos</div>
       <div class="nav-item" onclick="showPage('equipo')"><span class="ni">👥</span> Equipo</div>
+      <div class="nav-item" onclick="showPage('reglas')"><span class="ni">⭐</span> Reglas de oro</div>
       <div class="nav-item" onclick="showPage('ausencias')"><span class="ni">⚠️</span> Ausencias <span class="nav-badge" id="nb-aus2" style="display:none">!</span></div>
       <div class="nav-item" onclick="showPage('historial')"><span class="ni">📖</span> Historial</div>
       <div class="nav-item" onclick="showPage('nomina')"><span class="ni">💼</span> Nómina</div>
@@ -590,6 +591,14 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
         <div style="margin-top:14px;text-align:right"><button class="btn btn-ghost btn-sm" onclick="borrarRegistroHoras()" style="color:#B00020">🗑️ Borrar TODO el registro de horas</button></div>
       </div>
     </div>
+    <div id="page-reglas" class="page">
+      <div class="page-header"><div><h2>⭐ Reglas de oro</h2><p>Lo primero que ve el equipo al entrar</p></div></div>
+      <div class="card" style="max-width:700px">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Escribe una regla por línea. El equipo las verá numeradas.</p>
+        <textarea id="reglas-texto" rows="14" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;resize:vertical" placeholder="Ej: Llegar 10 minutos antes&#10;Avisar si hay algún problema"></textarea>
+        <div style="margin-top:12px;text-align:right"><button class="btn btn-primary" onclick="guardarReglas()">💾 Guardar reglas</button></div>
+      </div>
+    </div>
     <div id="page-ausencias" class="page">
       <div class="page-header"><div><h2>Ausencias</h2><p>Avisos del equipo con anticipación</p></div></div>
       <div style="max-width:700px" id="ausencias-list"></div>
@@ -717,6 +726,7 @@ let ausencias=JSON.parse(localStorage.getItem('cbg3_ausencias')||'[]');
 let horasLog=JSON.parse(localStorage.getItem('cbg3_horas')||'[]');
 let horasRegistro=JSON.parse(localStorage.getItem('cbg3_horarios')||'[]');
 let semanasPagadas=JSON.parse(localStorage.getItem('cbg3_semanas_pagadas')||'[]');
+let reglasOro=localStorage.getItem('cbg3_reglas_oro')||'';
 let masterTasks=JSON.parse(localStorage.getItem('cbg3_tasks_v3')||JSON.stringify([
   {id:1,t:'Barrer y trapear pisos',seccion:'General'},
   {id:2,t:'Aspirar alfombras y tapetes',seccion:'Aspirado'},
@@ -743,6 +753,7 @@ function saveAll(){
   localStorage.setItem('cbg3_horas',JSON.stringify(horasLog));
   localStorage.setItem('cbg3_horarios',JSON.stringify(horasRegistro));
   localStorage.setItem('cbg3_semanas_pagadas',JSON.stringify(semanasPagadas));
+  localStorage.setItem('cbg3_reglas_oro',reglasOro);
   if(window.saveToFirebase){
     var fbData = {updated: new Date().toISOString()};
     if(clientes.length>0) fbData.clientes=clientes;
@@ -755,6 +766,7 @@ function saveAll(){
     if(horasRegistro.length>0||window._horasVaciadas) fbData.horasRegistro=horasRegistro;
     if(semanasPagadas.length>0||window._horasVaciadas) fbData.semanasPagadas=semanasPagadas;
     if(window._horasVaciadas) fbData.horasLog=horasLog;
+    if(reglasOro||window._reglasEditadas) fbData.reglasOro=reglasOro;
     window.saveToFirebase(fbData);
   }
 }
@@ -783,6 +795,7 @@ async function initTeamLogin(){
         else if(Array.isArray(data.horasRegistro)) horasRegistro=[];
         if(data.semanasPagadas&&data.semanasPagadas.length>0) semanasPagadas=data.semanasPagadas;
         else if(Array.isArray(data.semanasPagadas)) semanasPagadas=[];
+        if(typeof data.reglasOro==='string') reglasOro=data.reglasOro;
       }
     }catch(e){console.error('Firebase error:',e);}
   }
@@ -817,13 +830,14 @@ function applyFirebaseData(data){
   else if(Array.isArray(data.horasRegistro)) horasRegistro=[];
   if(data.semanasPagadas&&data.semanasPagadas.length>0) semanasPagadas=data.semanasPagadas;
   else if(Array.isArray(data.semanasPagadas)) semanasPagadas=[];
+  if(typeof data.reglasOro==='string') reglasOro=data.reglasOro;
 }
 
 function refreshCurrentPage(){
   var pg=document.querySelector('.page.active');
   if(!pg) return;
   var id=pg.id.replace('page-','');
-  var fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,nomina:initNomina,historial:renderHistorial};
+  var fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,nomina:initNomina,historial:renderHistorial};
   if(fns[id]) fns[id]();
 }
 
@@ -849,9 +863,9 @@ function showPage(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
-  const labels={dashboard:'Dashboard',clientes:'Clientes',agenda:'Agenda',tareas:'Tareas',ingresos:'Ingresos',equipo:'Equipo',ausencias:'Ausencias',nomina:'Nómina',historial:'Historial'};
+  const labels={reglas:'Reglas de oro',dashboard:'Dashboard',clientes:'Clientes',agenda:'Agenda',tareas:'Tareas',ingresos:'Ingresos',equipo:'Equipo',ausencias:'Ausencias',nomina:'Nómina',historial:'Historial'};
   document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim().startsWith(labels[id]||'NOPE')||n.textContent.includes(labels[id]||'NOPE'))n.classList.add('active')});
-  const fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,nomina:initNomina,historial:renderHistorial};
+  const fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,nomina:initNomina,historial:renderHistorial};
   if(fns[id])fns[id]();
   closeSidebar();
 }
@@ -1386,6 +1400,7 @@ async function initTeam(){
       else if(Array.isArray(data.horasRegistro)) horasRegistro=[];
       if(Array.isArray(data.horasLog)&&!data.horasLog.length) horasLog=[];
       if(data.semanasPagadas) semanasPagadas=data.semanasPagadas;
+      if(typeof data.reglasOro==='string') reglasOro=data.reglasOro;
       if(currentMember) currentMember=equipo.find(m=>m.id===currentMember.id)||currentMember;
       renderTeamView();
     });
@@ -1634,13 +1649,38 @@ function renderTeamView(){
   }
 
   if(!misCitas.length){
-    cont.innerHTML='<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias+buildClientesTeam();
+    cont.innerHTML=buildReglasTeam()+buildClientesTeam()+'<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias;
   } else {
-    cont.innerHTML='<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias+buildClientesTeam();
+    cont.innerHTML=buildReglasTeam()+buildClientesTeam()+'<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
   }
 }
 
 
+function renderReglasAdmin(){
+  var t=document.getElementById('reglas-texto');
+  if(t&&document.activeElement!==t) t.value=reglasOro;
+}
+function guardarReglas(){
+  reglasOro=document.getElementById('reglas-texto').value.trim();
+  window._reglasEditadas=true;
+  saveAll();
+  window._reglasEditadas=false;
+  showToast('⭐ Reglas guardadas');
+}
+function buildReglasTeam(){
+  function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  var lineas=(reglasOro||'').split('\n').map(function(l){return l.trim();}).filter(Boolean);
+  var h='<div style="background:#FFF9E6;border:1px solid #E8D48A;border-left:5px solid #C9A227;border-radius:14px;padding:16px 18px;margin:0 0 16px">';
+  h+='<div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:600;margin-bottom:10px">⭐ Reglas de oro</div>';
+  if(!lineas.length){
+    h+='<div style="font-size:13px;color:var(--muted)">Pronto verás aquí las reglas del equipo.</div>';
+  } else {
+    h+='<ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.6">';
+    lineas.forEach(function(l){h+='<li style="margin-bottom:4px">'+esc(l)+'</li>';});
+    h+='</ol>';
+  }
+  return h+'</div>';
+}
 function buildClientesTeam(){
   var lista=clientes.filter(function(c){return c.visibleEquipo!==false;}).sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es');});
   if(!lista.length)return '';
