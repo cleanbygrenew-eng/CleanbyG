@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v46';
+    var APP_VERSION = '20260406-v47';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -674,7 +674,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
     <div class="modal-header"><h3>Nuevo miembro</h3><button class="modal-close" onclick="closeModal('m-miembro')">×</button></div>
     <div class="form-grid">
       <div class="form-group"><label>Nombre</label><input id="mi-n" placeholder="Laura Martínez"></div>
-      <div class="form-group"><label>Rol</label><select id="mi-r"><option>Limpiadora</option><option>Supervisora</option><option>Apoyo</option><option>Coordinadora</option></select></div>
+      <div class="form-group"><label>Rol</label><select id="mi-r"><option value=""></option><option>Limpiadora</option><option>Supervisora</option><option>Apoyo</option><option>Coordinadora</option></select></div>
       <div class="form-group"><label>Teléfono</label><input id="mi-t" placeholder="55 9876 5432"></div>
       <div class="form-group"><label>Fecha de inicio</label><input type="date" id="mi-inicio"></div>
       <div class="form-group" style="grid-column:1/-1"><label>Días que trabaja</label><div class="days-selector" id="mi-dias"><button type="button" class="day-btn" data-day="Lun">Lun</button><button type="button" class="day-btn" data-day="Mar">Mar</button><button type="button" class="day-btn" data-day="Miér">Miér</button><button type="button" class="day-btn" data-day="Jue">Jue</button><button type="button" class="day-btn" data-day="Vie">Vie</button><button type="button" class="day-btn" data-day="Sáb">Sáb</button><button type="button" class="day-btn" data-day="Dom">Dom</button></div></div>
@@ -804,7 +804,7 @@ async function initTeamLogin(){
 function renderMemberSelect(){
   const w=document.getElementById('member-list-btns'),a=equipo.filter(m=>m.activo);
   if(!a.length){w.innerHTML='<p style="color:rgba(255,255,255,0.4);font-size:14px;text-align:center;padding:20px">No hay miembros activos.<br>Pídele a Gladys que te agregue.</p>';return;}
-  w.innerHTML=a.map(m=>'<button class="member-btn" id="mbtn-'+m.id+'"><div class="member-av" style="background:'+aC(m.nombre)+'">'+m.nombre[0].toUpperCase()+'</div><div class="member-btn-info">'+m.nombre+'<small>'+m.rol+'</small></div></button>').join('');
+  w.innerHTML=a.map(m=>'<button class="member-btn" id="mbtn-'+m.id+'"><div class="member-av" style="background:'+aC(m.nombre)+'">'+m.nombre[0].toUpperCase()+'</div><div class="member-btn-info">'+m.nombre+'<small>'+(m.rol||'&nbsp;')+'</small></div></button>').join('');
   a.forEach(function(m){
     var btn=document.getElementById('mbtn-'+m.id);
     if(btn) btn.addEventListener('click',function(){selectMember(m.id);});
@@ -1155,7 +1155,7 @@ function renderMemberRows(){
     <div class="assign-row" style="align-items:center">
       <div style="display:flex;align-items:center;gap:8px;flex:1">
         <input type="checkbox" id="mem-chk-${m.id}" style="width:16px;height:16px;accent-color:var(--sage);cursor:pointer">
-        <label for="mem-chk-${m.id}" style="font-size:13.5px;cursor:pointer;font-weight:500">${m.nombre} <span style="color:var(--muted);font-weight:400;font-size:12px">(${m.rol})</span></label>
+        <label for="mem-chk-${m.id}" style="font-size:13.5px;cursor:pointer;font-weight:500">${m.nombre} <span style="color:var(--muted);font-weight:400;font-size:12px">${m.rol?'('+m.rol+')':''}</span></label>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:12px;color:var(--muted)">Llega:</span>
@@ -1338,7 +1338,7 @@ function delPago(id){pagos=pagos.filter(p=>p.id!==id);saveAll();renderIngresos()
 // ── EQUIPO ──
 document.addEventListener('click',function(e){if(e.target.classList.contains('day-btn'))e.target.classList.toggle('active')});
 function saveMiembro(){const n=document.getElementById('mi-n').value.trim();if(!n)return alert('Ingresa un nombre');equipo.push({id:Date.now(),nombre:n,rol:document.getElementById('mi-r').value,tel:document.getElementById('mi-t').value,inicio:document.getElementById('mi-inicio').value,dias:Array.from(document.querySelectorAll('#mi-dias .day-btn.active')).map(b=>b.dataset.day),entrada:document.getElementById('mi-entrada').value,salida:document.getElementById('mi-salida').value,tarifa:parseFloat(document.getElementById('mi-tarifa').value)||0,notas:document.getElementById('mi-no').value,activo:true});saveAll();closeModal('m-miembro');['mi-n','mi-t','mi-no','mi-entrada','mi-salida','mi-tarifa','mi-inicio'].forEach(i=>document.getElementById(i).value='');renderEquipo()}
-function renderEquipo(){document.getElementById('e-total').textContent=equipo.length;document.getElementById('e-activos').textContent=equipo.filter(m=>m.activo).length;document.getElementById('e-roles').textContent=new Set(equipo.map(m=>m.rol)).size;const w=document.getElementById('team-cards-wrap');if(!equipo.length){w.innerHTML='<div class="empty card"><div class="e-icon">👥</div><p>Sin miembros aún</p></div>';return}w.innerHTML=equipo.map(m=>`<div class="team-member-card"><div class="tm-top"><div class="tm-avatar" style="background:${aC(m.nombre)}">${m.nombre[0].toUpperCase()}</div><div><div class="tm-name">${m.nombre}</div><div class="tm-role">${m.rol}</div></div><span class="badge ${m.activo?'badge-green':'badge-gray'}" style="margin-left:auto;cursor:pointer" onclick="toggleMiembro(${m.id})">${m.activo?'Activo':'Inactivo'}</span></div><div class="tm-info"><span>📞 ${m.tel||'Sin teléfono'}</span><span>💵 $${m.tarifa||0}/hr</span><span>🕐 ${m.entrada&&m.salida ? m.entrada+' – '+m.salida : 'Sin horario'}</span><span>📅 ${(m.dias||[]).length ? (m.dias||[]).join(', ') : m.disp||'Sin días'}</span>${m.inicio?`<span>📆 Desde: ${fmtF(m.inicio)}</span>`:''}
+function renderEquipo(){document.getElementById('e-total').textContent=equipo.length;document.getElementById('e-activos').textContent=equipo.filter(m=>m.activo).length;document.getElementById('e-roles').textContent=new Set(equipo.map(m=>m.rol).filter(Boolean)).size;const w=document.getElementById('team-cards-wrap');if(!equipo.length){w.innerHTML='<div class="empty card"><div class="e-icon">👥</div><p>Sin miembros aún</p></div>';return}w.innerHTML=equipo.map(m=>`<div class="team-member-card"><div class="tm-top"><div class="tm-avatar" style="background:${aC(m.nombre)}">${m.nombre[0].toUpperCase()}</div><div><div class="tm-name">${m.nombre}</div><div class="tm-role">${m.rol||'&nbsp;'}</div></div><span class="badge ${m.activo?'badge-green':'badge-gray'}" style="margin-left:auto;cursor:pointer" onclick="toggleMiembro(${m.id})">${m.activo?'Activo':'Inactivo'}</span></div><div class="tm-info"><span>📞 ${m.tel||'Sin teléfono'}</span><span>💵 $${m.tarifa||0}/hr</span><span>🕐 ${m.entrada&&m.salida ? m.entrada+' – '+m.salida : 'Sin horario'}</span><span>📅 ${(m.dias||[]).length ? (m.dias||[]).join(', ') : m.disp||'Sin días'}</span>${m.inicio?`<span>📆 Desde: ${fmtF(m.inicio)}</span>`:''}
         ${m.notas?`<span>📝 ${m.notas}</span>`:''}</div><div class="tm-actions"><button class="btn btn-ghost btn-sm" onclick="editMiembro(${m.id})">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="delMiembro(${m.id})">Eliminar</button></div></div>`).join('')}
 function toggleMiembro(id){const m=equipo.find(x=>x.id===id);if(m)m.activo=!m.activo;saveAll();renderEquipo()}
 function delMiembro(id){if(confirm('¿Eliminar miembro?')){equipo=equipo.filter(m=>m.id!==id);saveAll();renderEquipo()}}
@@ -1408,7 +1408,7 @@ async function initTeam(){
   const now=new Date();const tdv=document.getElementById('team-date-val');
   if(tdv) tdv.textContent=now.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+' · Semana '+getWeekNumber(now);
   const twl=document.getElementById('team-who-label');
-  if(twl) twl.textContent=currentMember?currentMember.nombre+' · '+currentMember.rol:'';const ausFecha=document.getElementById('aus-fecha');
+  if(twl) twl.textContent=currentMember?currentMember.nombre+(currentMember.rol?' · '+currentMember.rol:''):'';const ausFecha=document.getElementById('aus-fecha');
   if(ausFecha) ausFecha.value=now.toISOString().split('T')[0];
   renderTeamView();}
 function renderTeamView(){
@@ -1829,7 +1829,7 @@ function renderNomina(){
     html+='<div class="avatar" style="background:'+aC(r.m.nombre)+';color:white">'+r.m.nombre[0].toUpperCase()+'</div>';
     html+='<div class="nomina-row-info">';
     html+='<div class="nomina-row-name">'+r.m.nombre;
-    html+=' <span class="badge badge-gray" style="font-size:10.5px">'+r.m.rol+'</span>';
+    if(r.m.rol) html+=' <span class="badge badge-gray" style="font-size:10.5px">'+r.m.rol+'</span>';
     if(mp) html+=' <span class="badge badge-green" style="font-size:10.5px">✅ Pagado</span>';
     html+='</div>';
     html+='<div class="nomina-row-meta">$'+r.tarifa+'/hr &middot; '+r.diasTrabajados+' días</div>';
@@ -1998,7 +1998,7 @@ function editMiembro(id){
   if(!m)return;
   document.getElementById('edit-mi-id').value=id;
   document.getElementById('edit-mi-n').value=m.nombre||'';
-  document.getElementById('edit-mi-r').value=m.rol||'Limpiadora';
+  document.getElementById('edit-mi-r').value=(m.rol===undefined||m.rol===null)?'Limpiadora':m.rol;
   document.getElementById('edit-mi-t').value=m.tel||'';
   document.getElementById('edit-mi-inicio').value=m.inicio||'';
   document.getElementById('edit-mi-tarifa').value=m.tarifa||'';
@@ -2447,7 +2447,7 @@ function fmtHrs(hrs){var h=Math.floor(hrs);var m=Math.round((hrs-h)*60);if(m===6
     <input type="hidden" id="edit-mi-id">
     <div class="form-grid">
       <div class="form-group"><label>Nombre</label><input id="edit-mi-n" placeholder="Laura Martínez"></div>
-      <div class="form-group"><label>Rol</label><select id="edit-mi-r"><option>Limpiadora</option><option>Supervisora</option><option>Apoyo</option><option>Coordinadora</option></select></div>
+      <div class="form-group"><label>Rol</label><select id="edit-mi-r"><option value=""></option><option>Limpiadora</option><option>Supervisora</option><option>Apoyo</option><option>Coordinadora</option></select></div>
       <div class="form-group"><label>Teléfono</label><input id="edit-mi-t" placeholder="55 9876 5432"></div>
       <div class="form-group"><label>Fecha de inicio</label><input type="date" id="edit-mi-inicio"></div>
       <div class="form-group"><label>Tarifa por hora ($)</label><input type="number" id="edit-mi-tarifa" placeholder="80"></div>
