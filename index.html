@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v50';
+    var APP_VERSION = '20260406-v51';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -486,6 +486,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
 
     <div id="page-clientes" class="page">
       <div class="page-header"><div><h2>Clientes</h2><p>Gestiona tu cartera</p></div><button class="btn btn-primary" onclick="openModal('m-cliente')">+ Agregar cliente</button></div>
+      <input type="search" id="buscar-clientes" placeholder="🔍 Buscar cliente por nombre..." oninput="renderClientes()" style="width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;outline:none;background:white;position:sticky;top:0;z-index:5">
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>Cliente</th><th>Teléfono</th><th>Dirección</th><th>Frecuencia</th><th>Precio</th><th>Tareas</th><th></th></tr></thead>
         <tbody id="tb-clientes"></tbody>
@@ -1021,7 +1022,8 @@ function saveCliente(){
   showToast(msg);
   console.log('Procedimientos guardados:', procsSec);
 }
-function renderClientes(){const tb=document.getElementById('tb-clientes');if(!clientes.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">👤</div><p>Sin clientes aún</p></div></td></tr>';return}const sorted=[...clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));tb.innerHTML=sorted.map(c=>`<tr><td><div class="name-cell"><div class="avatar" style="background:${aC(c.nombre)};color:white">${c.nombre[0].toUpperCase()}</div>${c.nombre}</div></td><td>${c.tel||'—'}</td><td style="font-size:12.5px;color:var(--muted);max-width:140px">${c.dir||'—'}</td><td><span class="badge badge-green">${c.freq}</span></td><td style="font-weight:600">${c.precio?'$'+Number(c.precio).toLocaleString():'—'}</td><td><span class="badge badge-blue">${(c.taskIds||[]).length} tareas</span></td><td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editCliente(${c.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="editProcedimientos(${c.id})" title="Procedimientos">📋</button><button class="btn btn-ghost btn-sm" onclick="toggleVisibleEquipo(${c.id})" title="${c.visibleEquipo===false?'Oculto para el equipo (clic para mostrar)':'Visible para el equipo (clic para ocultar)'}">${c.visibleEquipo===false?'🚫':'👁️'}</button><button class="btn btn-danger btn-sm" onclick="delCliente(${c.id})">×</button></td></tr>`).join('')}
+function normTxt(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function renderClientes(){const tb=document.getElementById('tb-clientes');if(!clientes.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">👤</div><p>Sin clientes aún</p></div></td></tr>';return}const bq=normTxt((document.getElementById('buscar-clientes')||{}).value||'');const sorted=[...clientes].filter(c=>!bq||normTxt(c.nombre).includes(bq)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));if(!sorted.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">🔍</div><p>No encontré ningún cliente con ese nombre</p></div></td></tr>';return}tb.innerHTML=sorted.map(c=>`<tr><td><div class="name-cell"><div class="avatar" style="background:${aC(c.nombre)};color:white">${c.nombre[0].toUpperCase()}</div>${c.nombre}</div></td><td>${c.tel||'—'}</td><td style="font-size:12.5px;color:var(--muted);max-width:140px">${c.dir||'—'}</td><td><span class="badge badge-green">${c.freq}</span></td><td style="font-weight:600">${c.precio?'$'+Number(c.precio).toLocaleString():'—'}</td><td><span class="badge badge-blue">${(c.taskIds||[]).length} tareas</span></td><td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editCliente(${c.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="editProcedimientos(${c.id})" title="Procedimientos">📋</button><button class="btn btn-ghost btn-sm" onclick="toggleVisibleEquipo(${c.id})" title="${c.visibleEquipo===false?'Oculto para el equipo (clic para mostrar)':'Visible para el equipo (clic para ocultar)'}">${c.visibleEquipo===false?'🚫':'👁️'}</button><button class="btn btn-danger btn-sm" onclick="delCliente(${c.id})">×</button></td></tr>`).join('')}
 function toggleVisibleEquipo(id){
   var c=clientes.find(function(x){return x.id===id;});if(!c)return;
   c.visibleEquipo=(c.visibleEquipo===false);
@@ -1697,13 +1699,21 @@ function buildAcuerdosTeam(){
   });
   return h+'</div>';
 }
+function filtrarClientesTeam(){
+  var q=normTxt((document.getElementById('buscar-clientes-team')||{}).value||'');
+  var els=Array.prototype.slice.call(document.querySelectorAll('details.cli-team'));
+  var vis=0;
+  els.forEach(function(d){var ok=!q||(d.getAttribute('data-n')||'').indexOf(q)>=0;d.style.display=ok?'':'none';if(ok)vis++;});
+  els.forEach(function(d){if(d.style.display!=='none') d.open=!!q&&vis<=2; else d.open=false;});
+  var m=document.getElementById('sin-resultados-team');if(m)m.style.display=(q&&!vis)?'block':'none';
+}
 function buildClientesTeam(){
   var lista=clientes.filter(function(c){return c.visibleEquipo!==false;}).sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es');});
   if(!lista.length)return '';
   var iconosC={'Baños':'🛁','Cocina':'🍳','Desempolvado':'🧹','Aspirado':'🌀','Vidrios':'🪟','General':'🏠','Otros':'📋'};
-  var h='<div style="margin-top:16px"><details class="team-cita-card" style="border-left-color:var(--blue)"><summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><div class="tc-client">👥 Clientes ('+lista.length+')</div><span style="font-size:18px;color:var(--muted)">⌄</span></summary><div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px">';
+  var h='<div style="margin-top:16px"><details class="team-cita-card" style="border-left-color:var(--blue)"><summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><div class="tc-client">👥 Clientes ('+lista.length+')</div><span style="font-size:18px;color:var(--muted)">⌄</span></summary><div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px"><input type="search" id="buscar-clientes-team" placeholder="🔍 Buscar cliente por nombre..." oninput="filtrarClientesTeam()" style="position:sticky;top:0;z-index:5;width:100%;box-sizing:border-box;padding:11px 14px;margin-bottom:6px;border:1px solid var(--border);border-radius:10px;font-family:\'DM Sans\',sans-serif;font-size:15px;outline:none;background:white"><div id="sin-resultados-team" style="display:none;font-size:13px;color:var(--muted);padding:10px 0">No encontré ningún cliente con ese nombre</div>';
   lista.forEach(function(c){
-    h+='<details style="border-bottom:1px solid var(--border);padding:8px 0"><summary style="cursor:pointer;font-weight:600;font-size:14px">'+c.nombre+'</summary><div style="margin-top:8px">';
+    h+='<details class="cli-team" data-n="'+normTxt(c.nombre).replace(/"/g,'')+'" style="border-bottom:1px solid var(--border);padding:8px 0"><summary style="cursor:pointer;font-weight:600;font-size:14px">'+c.nombre+'</summary><div style="margin-top:8px">';
     if(c.dir)h+='<div class="tc-meta">📍 '+c.dir+'</div>';
     if(c.freq)h+='<div class="tc-meta">🔁 '+c.freq+'</div>';
     if(c.procedimientos)h+='<div style="background:var(--cream);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.6;white-space:pre-line"><div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:600;margin-bottom:4px">📋 Procedimientos generales</div>'+c.procedimientos+'</div>';
