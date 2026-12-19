@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v48';
+    var APP_VERSION = '20260406-v49';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -1649,9 +1649,9 @@ function renderTeamView(){
   }
 
   if(!misCitas.length){
-    cont.innerHTML=buildReglasTeam()+buildAcuerdosTeam()+buildClientesTeam()+'<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias;
+    cont.innerHTML=buildReglasTeam()+buildClientesTeam()+buildAcuerdosTeam()+'<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias;
   } else {
-    cont.innerHTML=buildReglasTeam()+buildAcuerdosTeam()+buildClientesTeam()+'<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
+    cont.innerHTML=buildReglasTeam()+buildClientesTeam()+buildAcuerdosTeam()+'<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
   }
 }
 
