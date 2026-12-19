@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v47';
+    var APP_VERSION = '20260406-v48';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -1649,9 +1649,9 @@ function renderTeamView(){
   }
 
   if(!misCitas.length){
-    cont.innerHTML=buildReglasTeam()+buildClientesTeam()+'<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias;
+    cont.innerHTML=buildReglasTeam()+buildAcuerdosTeam()+buildClientesTeam()+'<div class="no-tasks"><div class="icon">🌟</div><p style="font-weight:700;font-size:16px;color:var(--ink);margin-bottom:6px">¡Sin tareas asignadas hoy!</p><p>Si crees que hay un error, comunícate con Gladys.</p></div>'+earningsHtml+exitHtml+proximosDias;
   } else {
-    cont.innerHTML=buildReglasTeam()+buildClientesTeam()+'<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
+    cont.innerHTML=buildReglasTeam()+buildAcuerdosTeam()+buildClientesTeam()+'<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
   }
 }
 
@@ -1680,6 +1680,17 @@ function buildReglasTeam(){
     h+='</ol>';
   }
   return h+'</div>';
+}
+function buildAcuerdosTeam(){
+  var tx=(currentMember&&currentMember.acuerdos)||'';
+  var lineas=tx.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+  if(!lineas.length) return '';
+  function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  var h='<div style="background:#EEF6FF;border:1px solid #BCD6F0;border-left:5px solid #4A90D9;border-radius:14px;padding:16px 18px;margin:0 0 16px">';
+  h+='<div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:600;margin-bottom:10px">🤝 Mis acuerdos</div>';
+  h+='<ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.6">';
+  lineas.forEach(function(l){h+='<li style="margin-bottom:4px">'+esc(l)+'</li>';});
+  return h+'</ul></div>';
 }
 function buildClientesTeam(){
   var lista=clientes.filter(function(c){return c.visibleEquipo!==false;}).sort(function(a,b){return (a.nombre||'').localeCompare(b.nombre||'','es');});
@@ -2005,6 +2016,7 @@ function editMiembro(id){
   document.getElementById('edit-mi-entrada').value=m.entrada||'';
   document.getElementById('edit-mi-salida').value=m.salida||'';
   document.getElementById('edit-mi-no').value=m.notas||'';
+  document.getElementById('edit-mi-acuerdos').value=m.acuerdos||'';
   document.querySelectorAll('#edit-mi-dias .day-btn').forEach(btn=>{
     btn.classList.toggle('active',(m.dias||[]).includes(btn.dataset.day));
   });
@@ -2023,6 +2035,7 @@ function updateMiembro(){
   m.entrada=document.getElementById('edit-mi-entrada').value;
   m.salida=document.getElementById('edit-mi-salida').value;
   m.notas=document.getElementById('edit-mi-no').value;
+  m.acuerdos=document.getElementById('edit-mi-acuerdos').value.trim();
   m.dias=Array.from(document.querySelectorAll('#edit-mi-dias .day-btn.active')).map(b=>b.dataset.day);
   saveAll();
   closeModal('m-editar-miembro');
@@ -2455,6 +2468,7 @@ function fmtHrs(hrs){var h=Math.floor(hrs);var m=Math.round((hrs-h)*60);if(m===6
       <div class="form-group"><label>Hora salida</label><input type="time" id="edit-mi-salida"></div>
       <div class="form-group" style="grid-column:1/-1"><label>Días que trabaja</label><div class="days-selector" id="edit-mi-dias"><button type="button" class="day-btn" data-day="Lun">Lun</button><button type="button" class="day-btn" data-day="Mar">Mar</button><button type="button" class="day-btn" data-day="Miér">Miér</button><button type="button" class="day-btn" data-day="Jue">Jue</button><button type="button" class="day-btn" data-day="Vie">Vie</button><button type="button" class="day-btn" data-day="Sáb">Sáb</button><button type="button" class="day-btn" data-day="Dom">Dom</button></div></div>
       <div class="form-group" style="grid-column:1/-1"><label>Notas</label><textarea id="edit-mi-no" rows="2" placeholder="Habilidades, zona, observaciones..."></textarea></div>
+      <div class="form-group" style="grid-column:1/-1"><label>🤝 Acuerdos (los ve solo esta persona)</label><textarea id="edit-mi-acuerdos" rows="4" placeholder="Ej: Sale a las 2:00 pm&#10;Trabaja solo lunes y miércoles&#10;No hace baños"></textarea></div>
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('m-editar-miembro')">Cancelar</button><button class="btn btn-primary" onclick="updateMiembro()">Guardar cambios</button></div>
   </div>
