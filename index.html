@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v54';
+    var APP_VERSION = '20260406-v55';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -766,11 +766,11 @@ function saveAll(){
   localStorage.setItem('cbg3_reglas_oro',reglasOro);
   if(window.saveToFirebase){
     var fbData = {updated: new Date().toISOString()};
-    if(clientes.length>0) fbData.clientes=clientes;
-    if(citas.length>0) fbData.citas=citas;
-    if(pagos.length>0) fbData.pagos=pagos;
+    if(clientes.length>0||window._borrado) fbData.clientes=clientes;
+    if(citas.length>0||window._borrado) fbData.citas=citas;
+    if(pagos.length>0||window._borrado) fbData.pagos=pagos;
     if(equipo.length>0) fbData.equipo=equipo;
-    if(ausencias.length>0) fbData.ausencias=ausencias;
+    if(ausencias.length>0||window._borrado) fbData.ausencias=ausencias;
     if(masterTasks.length>0) fbData.masterTasks=masterTasks;
     if(horasLog.length>0) fbData.horasLog=horasLog;
     if(horasRegistro.length>0||window._horasVaciadas) fbData.horasRegistro=horasRegistro;
@@ -1113,7 +1113,7 @@ function editCliente(id){
   },50);
   openModal('m-cliente', id);
 }
-function delCliente(id){if(confirm('¿Eliminar cliente?')){clientes=clientes.filter(c=>c.id!==id);saveAll();renderClientes();renderDashboard()}}
+function delCliente(id){if(confirm('¿Eliminar cliente?')){clientes=clientes.filter(c=>c.id!==id);window._borrado=true;saveAll();window._borrado=false;renderClientes();renderDashboard()}}
 
 function editProcedimientos(id){
   var c=clientes.find(function(x){return x.id===id;});
@@ -1351,13 +1351,13 @@ function toggleCita(id){
   if(c.estado==='Cancelada') c.canceladaEn=new Date().toISOString();
   saveAll();renderAgenda();renderDashboard();
 }
-function delCita(id){citas=citas.filter(c=>c.id!==id);saveAll();renderAgenda();renderDashboard()}
+function delCita(id){citas=citas.filter(c=>c.id!==id);window._borrado=true;saveAll();window._borrado=false;renderAgenda();renderDashboard()}
 
 // ── INGRESOS ──
 function savePago(){const cliId=document.getElementById('pa-cli').value,monto=parseFloat(document.getElementById('pa-monto').value);if(!cliId||!monto)return alert('Completa cliente y monto');const c=clientes.find(x=>x.id==cliId);pagos.push({id:Date.now(),cliNombre:c?.nombre||'Cliente',servicio:document.getElementById('pa-srv').value,fecha:document.getElementById('pa-fecha').value,monto,estado:document.getElementById('pa-estado').value});saveAll();closeModal('m-pago');document.getElementById('pa-monto').value='';document.getElementById('pa-srv').value='';renderIngresos();renderDashboard()}
 function renderIngresos(){const now=new Date(),m=now.getMonth(),y=now.getFullYear(),pm=pagos.filter(p=>{if(!p.fecha)return false;const d=new Date(p.fecha);return d.getMonth()===m&&d.getFullYear()===y}),total=pm.reduce((s,p)=>s+p.monto,0),pagado=pm.filter(p=>p.estado==='Pagado').reduce((s,p)=>s+p.monto,0),pend=pm.filter(p=>p.estado==='Pendiente').reduce((s,p)=>s+p.monto,0);document.getElementById('total-mes').textContent='$'+total.toLocaleString();document.getElementById('mes-label').textContent=now.toLocaleDateString('es-MX',{month:'long',year:'numeric'});document.getElementById('i-pagado').textContent='$'+pagado.toLocaleString();document.getElementById('i-pend').textContent='$'+pend.toLocaleString();document.getElementById('p-pagado').style.width=total?(pagado/total*100)+'%':'0%';document.getElementById('p-pend').style.width=total?(pend/total*100)+'%':'0%';const tb=document.getElementById('tb-pagos'),sorted=[...pagos].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));if(!sorted.length){tb.innerHTML='<tr><td colspan="6"><div class="empty"><div class="e-icon">💰</div><p>Sin pagos aún</p></div></td></tr>';return}tb.innerHTML=sorted.map(p=>`<tr><td style="font-size:12.5px;color:var(--muted)">${p.fecha?fmtF(p.fecha):'—'}</td><td><div class="name-cell"><div class="avatar" style="background:${aC(p.cliNombre)};color:white">${(p.cliNombre||'?')[0].toUpperCase()}</div>${p.cliNombre}</div></td><td><span class="badge badge-gray">${p.servicio||'—'}</span></td><td style="font-weight:600;font-family:'Fraunces',serif">$${p.monto.toLocaleString()}</td><td><span class="badge ${p.estado==='Pagado'?'badge-green':'badge-orange'}">${p.estado}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="togglePago(${p.id})">${p.estado==='Pagado'?'Pendiente':'Cobrado'}</button><button class="btn btn-danger btn-sm" onclick="delPago(${p.id})">×</button></td></tr>`).join('')}
 function togglePago(id){const p=pagos.find(x=>x.id===id);if(p)p.estado=p.estado==='Pagado'?'Pendiente':'Pagado';saveAll();renderIngresos();renderDashboard()}
-function delPago(id){pagos=pagos.filter(p=>p.id!==id);saveAll();renderIngresos();renderDashboard()}
+function delPago(id){pagos=pagos.filter(p=>p.id!==id);window._borrado=true;saveAll();window._borrado=false;renderIngresos();renderDashboard()}
 
 // ── EQUIPO ──
 document.addEventListener('click',function(e){if(e.target.classList.contains('day-btn'))e.target.classList.toggle('active')});
@@ -1380,7 +1380,7 @@ function renderMisPermisos(){
   var mios=(ausencias||[]).filter(a=>a.tipo!=='recomendacion'&&String(a.miembroId)===String(currentMember.id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   if(!mios.length){el.innerHTML='';return}
   el.innerHTML='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;margin-top:14px"><div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink)">📋 Mis permisos solicitados</div>'+mios.map(a=>'<div style="padding:8px 0;border-top:1px solid var(--border);font-size:13px"><strong>'+fmtF(a.fecha)+'</strong> · <span style="color:var(--muted)">'+(a.visto?'✅ Gladys ya lo vio':'⏳ Enviado a Gladys')+'</span><div style="color:var(--muted);margin-top:2px">'+(a.motivo||'')+'</div></div>').join('')+'<div style="font-size:11px;color:var(--muted);margin-top:8px">Solo tú y Gladys ven esto.</div></div>'}
-function delAusencia(id){ausencias=ausencias.filter(a=>a.id!==id);saveAll();renderAusencias()}
+function delAusencia(id){ausencias=ausencias.filter(a=>a.id!==id);window._borrado=true;saveAll();window._borrado=false;renderAusencias()}
 function updateAusBadge(){const u=ausencias.filter(a=>!a.visto).length;['nb-aus','nb-aus2'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.display=u?'inline':'none';el.textContent=u}})}
 
 // ── DASHBOARD ──
