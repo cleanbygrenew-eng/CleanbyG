@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v52';
+    var APP_VERSION = '20260406-v53';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -454,7 +454,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       <div class="nav-item" onclick="showPage('ingresos')"><span class="ni">💰</span> Ingresos</div>
       <div class="nav-item" onclick="showPage('equipo')"><span class="ni">👥</span> Equipo</div>
       <div class="nav-item" onclick="showPage('reglas')"><span class="ni">⭐</span> Reglas de oro</div>
-      <div class="nav-item" onclick="showPage('ausencias')"><span class="ni">⚠️</span> Ausencias <span class="nav-badge" id="nb-aus2" style="display:none">!</span></div>
+      <div class="nav-item" onclick="showPage('ausencias')"><span class="ni">⚠️</span> Ausencias y recomendaciones <span class="nav-badge" id="nb-aus2" style="display:none">!</span></div>
       <div class="nav-item" onclick="showPage('historial')"><span class="ni">📖</span> Historial</div>
       <div class="nav-item" onclick="showPage('nomina')"><span class="ni">💼</span> Nómina</div>
     </nav>
@@ -601,7 +601,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       </div>
     </div>
     <div id="page-ausencias" class="page">
-      <div class="page-header"><div><h2>Ausencias</h2><p>Avisos del equipo con anticipación</p></div></div>
+      <div class="page-header"><div><h2>Ausencias y recomendaciones</h2><p>Avisos y recomendaciones del equipo</p></div></div>
       <div style="max-width:700px" id="ausencias-list"></div>
     </div>
 
@@ -865,7 +865,7 @@ function showPage(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
-  const labels={reglas:'Reglas de oro',dashboard:'Dashboard',clientes:'Clientes',agenda:'Agenda',tareas:'Tareas',ingresos:'Ingresos',equipo:'Equipo',ausencias:'Ausencias',nomina:'Nómina',historial:'Historial'};
+  const labels={reglas:'Reglas de oro',dashboard:'Dashboard',clientes:'Clientes',agenda:'Agenda',tareas:'Tareas',ingresos:'Ingresos',equipo:'Equipo',ausencias:'Ausencias y recomendaciones',nomina:'Nómina',historial:'Historial'};
   document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim().startsWith(labels[id]||'NOPE')||n.textContent.includes(labels[id]||'NOPE'))n.classList.add('active')});
   const fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,nomina:initNomina,historial:renderHistorial};
   if(fns[id])fns[id]();
@@ -1353,7 +1353,7 @@ function toggleAusForm(){
   else{body.style.display='none';}
 }
 function reportarAusencia(){if(!currentMember)return;const fecha=document.getElementById('aus-fecha').value,motivo=document.getElementById('aus-motivo').value.trim();if(!fecha)return alert('Selecciona una fecha');ausencias.push({id:Date.now(),tipo:'permiso',miembroId:currentMember.id,miembroNombre:currentMember.nombre,fecha,motivo:motivo||'Sin motivo especificado',visto:false});saveAll();renderMisPermisos();document.getElementById('aus-fecha').value='';document.getElementById('aus-motivo').value='';updateAusBadge();alert('✅ Aviso enviado a Gladys')}
-function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias reportadas</p></div></div>';return}const sorted=[...ausencias].sort((a,b)=>a.fecha.localeCompare(b.fecha));w.innerHTML='<div class="card"><div class="card-title">⚠️ Avisos de ausencia</div>'+sorted.map(a=>`<div class="ausencia-card"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><strong>${a.tipo==='recomendacion'?'💡 Recomendación de ':''}${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span>${a.tipo==='recomendacion'?(a.texto||''):(a.motivo||'')}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`).join('')+'</div>'}
+function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias ni recomendaciones</p></div></div>';return}const sorted=[...ausencias].sort((a,b)=>a.fecha.localeCompare(b.fecha));w.innerHTML='<div class="card"><div class="card-title">⚠️ Ausencias y recomendaciones</div>'+sorted.map(a=>`<div class="ausencia-card"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><strong>${a.tipo==='recomendacion'?'💡 Recomendación de ':''}${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span>${a.tipo==='recomendacion'?(a.texto||''):(a.motivo||'')}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`).join('')+'</div>'}
 function renderMisPermisos(){
   var el=document.getElementById('mis-permisos');if(!el||!currentMember)return;
   var mios=(ausencias||[]).filter(a=>a.tipo!=='recomendacion'&&String(a.miembroId)===String(currentMember.id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
