@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v53';
+    var APP_VERSION = '20260406-v54';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -221,9 +221,16 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
 
 /* AUSENCIAS ADMIN */
 .ausencia-card{background:white;border:1px solid var(--border);border-left:4px solid var(--terra);border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-sm)}
+.ausencia-card.perm{background:linear-gradient(135deg,#FFF3EC,#FFFFFF);border-color:#F6D5C3;border-left-color:#E8845A}
+.ausencia-card.rec{background:linear-gradient(135deg,#EEF5FF,#FFFFFF);border-color:#CFE0F5;border-left-color:#5B9BD5}
+.aus-pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;margin-bottom:5px}
+.aus-pill.perm{background:#FFE2D3;color:#B8532B}
+.aus-pill.rec{background:#DCEBFC;color:#2F6DA8}
+.aus-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.aus-chip{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:20px}
 .ausencia-info{flex:1}
-.ausencia-info strong{font-size:14px;display:block}
-.ausencia-info span{font-size:12px;color:var(--muted)}
+.ausencia-info strong{font-size:14px;display:block;color:var(--ink)}
+.ausencia-info span.aus-txt{font-size:13px;color:#5a5170;display:block;margin-top:2px;line-height:1.4}
 
 /* ALERT */
 .alert-banner{background:var(--terra-pale);border:1px solid rgba(196,113,74,0.3);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -487,6 +494,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
     <div id="page-clientes" class="page">
       <div class="page-header"><div><h2>Clientes</h2><p>Gestiona tu cartera</p></div><button class="btn btn-primary" onclick="openModal('m-cliente')">+ Agregar cliente</button></div>
       <input type="search" id="buscar-clientes" placeholder="🔍 Buscar cliente por nombre..." oninput="renderClientes()" style="width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;outline:none;background:white;position:sticky;top:0;z-index:5">
+      <div id="vis-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>Cliente</th><th>Teléfono</th><th>Dirección</th><th>Frecuencia</th><th>Precio</th><th>Tareas</th><th></th></tr></thead>
         <tbody id="tb-clientes"></tbody>
@@ -1024,7 +1032,20 @@ function saveCliente(){
   console.log('Procedimientos guardados:', procsSec);
 }
 function normTxt(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
-function renderClientes(){const tb=document.getElementById('tb-clientes');if(!clientes.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">👤</div><p>Sin clientes aún</p></div></td></tr>';return}const bq=normTxt((document.getElementById('buscar-clientes')||{}).value||'');const sorted=[...clientes].filter(c=>!bq||normTxt(c.nombre).includes(bq)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));if(!sorted.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">🔍</div><p>No encontré ningún cliente con ese nombre</p></div></td></tr>';return}tb.innerHTML=sorted.map(c=>`<tr><td><div class="name-cell"><div class="avatar" style="background:${aC(c.nombre)};color:white">${c.nombre[0].toUpperCase()}</div>${c.nombre}</div></td><td>${c.tel||'—'}</td><td style="font-size:12.5px;color:var(--muted);max-width:140px">${c.dir||'—'}</td><td><span class="badge badge-green">${c.freq}</span></td><td style="font-weight:600">${c.precio?'$'+Number(c.precio).toLocaleString():'—'}</td><td><span class="badge badge-blue">${(c.taskIds||[]).length} tareas</span></td><td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editCliente(${c.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="editProcedimientos(${c.id})" title="Procedimientos">📋</button><button class="btn btn-ghost btn-sm" onclick="toggleVisibleEquipo(${c.id})" title="${c.visibleEquipo===false?'Oculto para el equipo (clic para mostrar)':'Visible para el equipo (clic para ocultar)'}">${c.visibleEquipo===false?'🚫':'👁️'}</button><button class="btn btn-danger btn-sm" onclick="delCliente(${c.id})">×</button></td></tr>`).join('')}
+function renderClientes(){renderVisBar();const tb=document.getElementById('tb-clientes');if(!clientes.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">👤</div><p>Sin clientes aún</p></div></td></tr>';return}const bq=normTxt((document.getElementById('buscar-clientes')||{}).value||'');const sorted=[...clientes].filter(c=>!bq||normTxt(c.nombre).includes(bq)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));if(!sorted.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="e-icon">🔍</div><p>No encontré ningún cliente con ese nombre</p></div></td></tr>';return}tb.innerHTML=sorted.map(c=>`<tr><td><div class="name-cell"><div class="avatar" style="background:${aC(c.nombre)};color:white">${c.nombre[0].toUpperCase()}</div>${c.nombre}</div></td><td>${c.tel||'—'}</td><td style="font-size:12.5px;color:var(--muted);max-width:140px">${c.dir||'—'}</td><td><span class="badge badge-green">${c.freq}</span></td><td style="font-weight:600">${c.precio?'$'+Number(c.precio).toLocaleString():'—'}</td><td><span class="badge badge-blue">${(c.taskIds||[]).length} tareas</span></td><td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editCliente(${c.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="editProcedimientos(${c.id})" title="Procedimientos">📋</button><button class="btn btn-ghost btn-sm" onclick="toggleVisibleEquipo(${c.id})" title="${c.visibleEquipo===false?'Oculto para el equipo (clic para mostrar)':'Visible para el equipo (clic para ocultar)'}">${c.visibleEquipo===false?'🚫':'👁️'}</button><button class="btn btn-danger btn-sm" onclick="delCliente(${c.id})">×</button></td></tr>`).join('')}
+function renderVisBar(){
+  var el=document.getElementById('vis-bar');if(!el)return;
+  var tot=clientes.length,ocu=clientes.filter(function(c){return c.visibleEquipo===false;});
+  if(!tot){el.innerHTML='';return}
+  var nombres=ocu.slice(0,6).map(function(c){return c.nombre}).join(', ')+(ocu.length>6?'…':'');
+  el.innerHTML='<button class="btn btn-primary btn-sm" onclick="toggleTodosEquipo()">'+(ocu.length?'👁️ Mostrar TODOS al equipo':'🚫 Ocultar TODOS al equipo')+'</button><span style="font-size:13px;color:var(--muted)">El equipo ve <strong style="color:var(--ink)">'+(tot-ocu.length)+'</strong> de <strong style="color:var(--ink)">'+tot+'</strong>'+(ocu.length?' · Ocultos: '+nombres:'')+'</span>';
+}
+function toggleTodosEquipo(){
+  var ocu=clientes.filter(function(c){return c.visibleEquipo===false;}).length;
+  if(ocu){clientes.forEach(function(c){c.visibleEquipo=true;});showToast('👁️ Todos los clientes visibles para el equipo');}
+  else{if(!confirm('¿Ocultar TODOS los clientes al equipo? Después puedes ir mostrando los que quieras con el ojito.'))return;clientes.forEach(function(c){c.visibleEquipo=false;});showToast('🚫 Todos ocultos para el equipo');}
+  saveAll();renderClientes();
+}
 function toggleVisibleEquipo(id){
   var c=clientes.find(function(x){return x.id===id;});if(!c)return;
   c.visibleEquipo=(c.visibleEquipo===false);
@@ -1353,7 +1374,7 @@ function toggleAusForm(){
   else{body.style.display='none';}
 }
 function reportarAusencia(){if(!currentMember)return;const fecha=document.getElementById('aus-fecha').value,motivo=document.getElementById('aus-motivo').value.trim();if(!fecha)return alert('Selecciona una fecha');ausencias.push({id:Date.now(),tipo:'permiso',miembroId:currentMember.id,miembroNombre:currentMember.nombre,fecha,motivo:motivo||'Sin motivo especificado',visto:false});saveAll();renderMisPermisos();document.getElementById('aus-fecha').value='';document.getElementById('aus-motivo').value='';updateAusBadge();alert('✅ Aviso enviado a Gladys')}
-function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias ni recomendaciones</p></div></div>';return}const sorted=[...ausencias].sort((a,b)=>a.fecha.localeCompare(b.fecha));w.innerHTML='<div class="card"><div class="card-title">⚠️ Ausencias y recomendaciones</div>'+sorted.map(a=>`<div class="ausencia-card"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><strong>${a.tipo==='recomendacion'?'💡 Recomendación de ':''}${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span>${a.tipo==='recomendacion'?(a.texto||''):(a.motivo||'')}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`).join('')+'</div>'}
+function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias ni recomendaciones</p></div></div>';return}const nr=ausencias.filter(a=>a.tipo==='recomendacion').length,np=ausencias.length-nr;const sorted=[...ausencias].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));w.innerHTML='<div class="aus-chips"><span class="aus-chip" style="background:#FFE2D3;color:#B8532B">🗓️ '+np+' permiso'+(np==1?'':'s')+'</span><span class="aus-chip" style="background:#DCEBFC;color:#2F6DA8">💡 '+nr+' recomendaci'+(nr==1?'ón':'ones')+'</span></div>'+sorted.map(a=>{const r=a.tipo==='recomendacion';return `<div class="ausencia-card ${r?'rec':'perm'}"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><span class="aus-pill ${r?'rec':'perm'}">${r?'💡 Recomendación':'🗓️ Permiso'}</span><strong>${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span class="aus-txt">${r?(a.texto||''):(a.motivo||'')}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`}).join('')}
 function renderMisPermisos(){
   var el=document.getElementById('mis-permisos');if(!el||!currentMember)return;
   var mios=(ausencias||[]).filter(a=>a.tipo!=='recomendacion'&&String(a.miembroId)===String(currentMember.id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
