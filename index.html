@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v51';
+    var APP_VERSION = '20260406-v52';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -713,6 +713,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
           <button class="btn btn-ghost" style="width:100%;border-color:var(--border)" onclick="reportarAusencia()">Enviar solicitud a Gladys</button>
         </div>
       </div>
+      <div id="mis-permisos"></div>
     </div>
   </div>
 </div>
@@ -1351,8 +1352,13 @@ function toggleAusForm(){
   if(body.style.display==='none'){body.style.display='block';}
   else{body.style.display='none';}
 }
-function reportarAusencia(){if(!currentMember)return;const fecha=document.getElementById('aus-fecha').value,motivo=document.getElementById('aus-motivo').value.trim();if(!fecha)return alert('Selecciona una fecha');ausencias.push({id:Date.now(),miembroId:currentMember.id,miembroNombre:currentMember.nombre,fecha,motivo:motivo||'Sin motivo especificado',visto:false});saveAll();document.getElementById('aus-fecha').value='';document.getElementById('aus-motivo').value='';updateAusBadge();alert('✅ Aviso enviado a Gladys')}
-function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias reportadas</p></div></div>';return}const sorted=[...ausencias].sort((a,b)=>a.fecha.localeCompare(b.fecha));w.innerHTML='<div class="card"><div class="card-title">⚠️ Avisos de ausencia</div>'+sorted.map(a=>`<div class="ausencia-card"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><strong>${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span>${a.motivo}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`).join('')+'</div>'}
+function reportarAusencia(){if(!currentMember)return;const fecha=document.getElementById('aus-fecha').value,motivo=document.getElementById('aus-motivo').value.trim();if(!fecha)return alert('Selecciona una fecha');ausencias.push({id:Date.now(),tipo:'permiso',miembroId:currentMember.id,miembroNombre:currentMember.nombre,fecha,motivo:motivo||'Sin motivo especificado',visto:false});saveAll();renderMisPermisos();document.getElementById('aus-fecha').value='';document.getElementById('aus-motivo').value='';updateAusBadge();alert('✅ Aviso enviado a Gladys')}
+function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias reportadas</p></div></div>';return}const sorted=[...ausencias].sort((a,b)=>a.fecha.localeCompare(b.fecha));w.innerHTML='<div class="card"><div class="card-title">⚠️ Avisos de ausencia</div>'+sorted.map(a=>`<div class="ausencia-card"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><strong>${a.tipo==='recomendacion'?'💡 Recomendación de ':''}${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span>${a.tipo==='recomendacion'?(a.texto||''):(a.motivo||'')}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`).join('')+'</div>'}
+function renderMisPermisos(){
+  var el=document.getElementById('mis-permisos');if(!el||!currentMember)return;
+  var mios=(ausencias||[]).filter(a=>a.tipo!=='recomendacion'&&String(a.miembroId)===String(currentMember.id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  if(!mios.length){el.innerHTML='';return}
+  el.innerHTML='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;margin-top:14px"><div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink)">📋 Mis permisos solicitados</div>'+mios.map(a=>'<div style="padding:8px 0;border-top:1px solid var(--border);font-size:13px"><strong>'+fmtF(a.fecha)+'</strong> · <span style="color:var(--muted)">'+(a.visto?'✅ Gladys ya lo vio':'⏳ Enviado a Gladys')+'</span><div style="color:var(--muted);margin-top:2px">'+(a.motivo||'')+'</div></div>').join('')+'<div style="font-size:11px;color:var(--muted);margin-top:8px">Solo tú y Gladys ven esto.</div></div>'}
 function delAusencia(id){ausencias=ausencias.filter(a=>a.id!==id);saveAll();renderAusencias()}
 function updateAusBadge(){const u=ausencias.filter(a=>!a.visto).length;['nb-aus','nb-aus2'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.display=u?'inline':'none';el.textContent=u}})}
 
@@ -1655,6 +1661,7 @@ function renderTeamView(){
   } else {
     cont.innerHTML=buildReglasTeam()+buildClientesTeam()+buildAcuerdosTeam()+'<div class="section-lbl">Mis casas de hoy — '+misCitas.length+' casa'+(misCitas.length>1?'s':'')+' </div>'+misCitas.map(buildCitaCard).join('')+earningsHtml+exitHtml+proximosDias;
   }
+  renderMisPermisos();
 }
 
 
