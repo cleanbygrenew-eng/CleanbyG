@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v58';
+    var APP_VERSION = '20260406-v59';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -2545,7 +2545,7 @@ function renderHistorial(){
 }
 
 // ── UTILS ──
-function fmtF(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}
+function fmtF(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function localDateStr(d){
   var dd=d||new Date();
   return dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');
