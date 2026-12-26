@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v60';
+    var APP_VERSION = '20260406-v61';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -714,7 +714,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       </div>
     </div>
     <div style="text-align:center;margin-top:8px;padding-bottom:16px">
-      <span onclick="toggleAusForm()" style="font-size:13px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px">¿Necesitas un permiso?</span>
+      
       <div id="aus-form-body" style="display:none;margin-top:14px;background:white;border:1px solid var(--border);border-radius:12px;padding:16px;text-align:left">
         <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--ink)">Solicitar permiso</div>
         <div class="aus-row">
@@ -2288,13 +2288,18 @@ function pedirCambioFecha(citaId){
     var enT=Object.values(c.assignments||{}).some(function(v){return Number(v)===myId;});
     return enM||enT;
   }).sort(function(a,b){return a.fecha.localeCompare(b.fecha);});
-  if(!mias.length){alert('No encontré ninguna cita asignada a ti. Pídele a Gladys que te asigne en la cita.');return;}
+  var sinAsignar=false;
+  if(!mias.length){
+    mias=citas.filter(function(c){return c.estado!=='Cancelada'&&c.fecha>=hoyS;}).sort(function(a,b){return a.fecha.localeCompare(b.fecha);});
+    sinAsignar=true;
+  }
+  if(!mias.length){alert('No hay citas próximas en la agenda.');return;}
   var cita=mias.find(function(c){return c.id===citaId;})||mias.find(function(c){return c.fecha>=hoyS;})||mias[0];
   var opts=mias.map(function(c){return '<option value="'+c.id+'"'+(c.id===cita.id?' selected':'')+'>'+c.cliNombre+' — '+fmtF(c.fecha)+(c.fecha<hoyS?' (ya pasó)':'')+'</option>';}).join('');
   var o=document.getElementById('cf-ov');if(o)o.remove();
   o=document.createElement('div');o.id='cf-ov';
   o.style.cssText='position:fixed;inset:0;background:rgba(30,20,50,.65);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
-  o.innerHTML='<div style="background:white;border-radius:16px;padding:20px;width:100%;max-width:320px;font-family:DM Sans,sans-serif"><div style="font-weight:700;font-size:16px;color:#2D2640">📅 Cambió la fecha</div><label style="font-size:12px;font-weight:600;display:block;margin-top:10px">¿Cuál cita?</label><select id="cf-cita" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin:4px 0 10px">'+opts+'</select><label style="font-size:12px;font-weight:600">Nueva fecha (si ya la sabes)</label><input id="cf-fecha" type="date" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin:4px 0 10px"><label style="font-size:12px;font-weight:600">¿Qué pasó?</label><textarea id="cf-nota" rows="2" placeholder="Ej: Me la adelantaron, ya no necesito esta fecha" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin-top:4px;resize:none;font-family:inherit"></textarea><div style="font-size:11.5px;color:#7a7088;margin-top:6px">Gladys recibe el aviso y ella hace el cambio.</div><div style="display:flex;gap:8px;margin-top:12px"><button id="cf-no" style="flex:1;padding:10px;border:1px solid #ddd;background:white;border-radius:10px">Cancelar</button><button id="cf-ok" style="flex:1;padding:10px;border:0;background:#7C5CBF;color:white;border-radius:10px;font-weight:600">Enviar a Gladys</button></div></div>';
+  o.innerHTML='<div style="background:white;border-radius:16px;padding:20px;width:100%;max-width:320px;font-family:DM Sans,sans-serif"><div style="font-weight:700;font-size:16px;color:#2D2640">📅 Cambió la fecha</div>'+(sinAsignar?'<div style="font-size:11.5px;background:#FFF6DC;border-radius:8px;padding:6px 8px;margin-top:8px;color:#8a6d00">No te salen citas asignadas a ti, así que aquí están las próximas citas. Elige la tuya.</div>':'')+'<label style="font-size:12px;font-weight:600;display:block;margin-top:10px">¿Cuál cita?</label><select id="cf-cita" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin:4px 0 10px">'+opts+'</select><label style="font-size:12px;font-weight:600">Nueva fecha (si ya la sabes)</label><input id="cf-fecha" type="date" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin:4px 0 10px"><label style="font-size:12px;font-weight:600">¿Qué pasó?</label><textarea id="cf-nota" rows="2" placeholder="Ej: Me la adelantaron, ya no necesito esta fecha" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin-top:4px;resize:none;font-family:inherit"></textarea><div style="font-size:11.5px;color:#7a7088;margin-top:6px">Gladys recibe el aviso y ella hace el cambio.</div><div style="display:flex;gap:8px;margin-top:12px"><button id="cf-no" style="flex:1;padding:10px;border:1px solid #ddd;background:white;border-radius:10px">Cancelar</button><button id="cf-ok" style="flex:1;padding:10px;border:0;background:#7C5CBF;color:white;border-radius:10px;font-weight:600">Enviar a Gladys</button></div></div>';
   document.body.appendChild(o);
   document.getElementById('cf-no').onclick=function(){o.remove();};
   document.getElementById('cf-ok').onclick=function(){
