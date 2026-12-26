@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v55';
+    var APP_VERSION = '20260406-v56';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -821,9 +821,26 @@ function renderMemberSelect(){
   });
 }
 function selectMember(id){
+  var m=equipo.find(x=>x.id===id);
+  if(m&&m.pin){pedirPin(m);return;}
+  entrarMiembro(id);
+}
+function entrarMiembro(id){
   currentMember=equipo.find(m=>m.id===id);
   goTo('screen-team');
   initTeam();
+}
+function pedirPin(m){
+  var o=document.getElementById('pin-ov');if(o)o.remove();
+  o=document.createElement('div');o.id='pin-ov';
+  o.style.cssText='position:fixed;inset:0;background:rgba(30,20,50,.65);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
+  o.innerHTML='<div style="background:white;border-radius:16px;padding:22px;width:100%;max-width:300px;text-align:center;font-family:DM Sans,sans-serif"><div style="font-size:30px">🔒</div><div style="font-weight:700;font-size:16px;margin:6px 0 4px;color:#2D2640">Hola, '+m.nombre+'</div><div style="font-size:13px;color:#7a7088;margin-bottom:12px">Escribe tu PIN de 4 números</div><input id="pin-in" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="width:100%;box-sizing:border-box;text-align:center;font-size:24px;letter-spacing:8px;padding:10px;border:1.5px solid #ddd;border-radius:10px"><div id="pin-err" style="color:#c0392b;font-size:12.5px;min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:6px"><button id="pin-no" style="flex:1;padding:10px;border:1px solid #ddd;background:white;border-radius:10px;font-size:14px">Cancelar</button><button id="pin-ok" style="flex:1;padding:10px;border:0;background:#7C5CBF;color:white;border-radius:10px;font-size:14px;font-weight:600">Entrar</button></div></div>';
+  document.body.appendChild(o);
+  var inp=document.getElementById('pin-in');inp.focus();
+  function ok(){if(inp.value===String(m.pin)){o.remove();entrarMiembro(m.id);}else{document.getElementById('pin-err').textContent='PIN incorrecto';inp.value='';inp.focus();}}
+  document.getElementById('pin-ok').onclick=ok;
+  document.getElementById('pin-no').onclick=function(){o.remove();};
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')ok();});
 }
 
 // ── ADMIN NAV ──
@@ -2060,6 +2077,7 @@ function editMiembro(id){
   document.getElementById('edit-mi-salida').value=m.salida||'';
   document.getElementById('edit-mi-no').value=m.notas||'';
   document.getElementById('edit-mi-acuerdos').value=m.acuerdos||'';
+  document.getElementById('edit-mi-pin').value=m.pin||'';
   document.querySelectorAll('#edit-mi-dias .day-btn').forEach(btn=>{
     btn.classList.toggle('active',(m.dias||[]).includes(btn.dataset.day));
   });
@@ -2079,6 +2097,7 @@ function updateMiembro(){
   m.salida=document.getElementById('edit-mi-salida').value;
   m.notas=document.getElementById('edit-mi-no').value;
   m.acuerdos=document.getElementById('edit-mi-acuerdos').value.trim();
+  m.pin=document.getElementById('edit-mi-pin').value.replace(/\D/g,'').slice(0,4);
   m.dias=Array.from(document.querySelectorAll('#edit-mi-dias .day-btn.active')).map(b=>b.dataset.day);
   saveAll();
   closeModal('m-editar-miembro');
@@ -2512,6 +2531,7 @@ function fmtHrs(hrs){var h=Math.floor(hrs);var m=Math.round((hrs-h)*60);if(m===6
       <div class="form-group" style="grid-column:1/-1"><label>Días que trabaja</label><div class="days-selector" id="edit-mi-dias"><button type="button" class="day-btn" data-day="Lun">Lun</button><button type="button" class="day-btn" data-day="Mar">Mar</button><button type="button" class="day-btn" data-day="Miér">Miér</button><button type="button" class="day-btn" data-day="Jue">Jue</button><button type="button" class="day-btn" data-day="Vie">Vie</button><button type="button" class="day-btn" data-day="Sáb">Sáb</button><button type="button" class="day-btn" data-day="Dom">Dom</button></div></div>
       <div class="form-group" style="grid-column:1/-1"><label>Notas</label><textarea id="edit-mi-no" rows="2" placeholder="Habilidades, zona, observaciones..."></textarea></div>
       <div class="form-group" style="grid-column:1/-1"><label>🤝 Acuerdos (los ve todo el equipo)</label><textarea id="edit-mi-acuerdos" rows="4" placeholder="Ej: Sale a las 2:00 pm&#10;Trabaja solo lunes y miércoles&#10;No hace baños"></textarea></div>
+      <div class="form-group" style="grid-column:1/-1"><label>🔒 PIN personal (4 números, opcional)</label><input type="text" inputmode="numeric" maxlength="4" id="edit-mi-pin" placeholder="Ej: 4821 · vacío = sin PIN"><small style="color:var(--muted);font-size:11px">Con PIN, solo ella puede entrar a su pantalla (permisos, tareas, horas).</small></div>
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('m-editar-miembro')">Cancelar</button><button class="btn btn-primary" onclick="updateMiembro()">Guardar cambios</button></div>
   </div>
