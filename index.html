@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v56';
+    var APP_VERSION = '20260406-v57';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -224,6 +224,8 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
 .ausencia-card.perm{background:linear-gradient(135deg,#FFF3EC,#FFFFFF);border-color:#F6D5C3;border-left-color:#E8845A}
 .ausencia-card.rec{background:linear-gradient(135deg,#EEF5FF,#FFFFFF);border-color:#CFE0F5;border-left-color:#5B9BD5}
 .aus-pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;margin-bottom:5px}
+.ausencia-card.cam{background:linear-gradient(135deg,#EAF8EF,#FFFFFF);border-color:#C5E8D1;border-left-color:#3FA66B}
+.aus-pill.cam{background:#D3F0DE;color:#2B7A4B}
 .aus-pill.perm{background:#FFE2D3;color:#B8532B}
 .aus-pill.rec{background:#DCEBFC;color:#2F6DA8}
 .aus-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -1391,12 +1393,12 @@ function toggleAusForm(){
   else{body.style.display='none';}
 }
 function reportarAusencia(){if(!currentMember)return;const fecha=document.getElementById('aus-fecha').value,motivo=document.getElementById('aus-motivo').value.trim();if(!fecha)return alert('Selecciona una fecha');ausencias.push({id:Date.now(),tipo:'permiso',miembroId:currentMember.id,miembroNombre:currentMember.nombre,fecha,motivo:motivo||'Sin motivo especificado',visto:false});saveAll();renderMisPermisos();document.getElementById('aus-fecha').value='';document.getElementById('aus-motivo').value='';updateAusBadge();alert('✅ Aviso enviado a Gladys')}
-function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias ni recomendaciones</p></div></div>';return}const nr=ausencias.filter(a=>a.tipo==='recomendacion').length,np=ausencias.length-nr;const sorted=[...ausencias].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));w.innerHTML='<div class="aus-chips"><span class="aus-chip" style="background:#FFE2D3;color:#B8532B">🗓️ '+np+' permiso'+(np==1?'':'s')+'</span><span class="aus-chip" style="background:#DCEBFC;color:#2F6DA8">💡 '+nr+' recomendaci'+(nr==1?'ón':'ones')+'</span></div>'+sorted.map(a=>{const r=a.tipo==='recomendacion';return `<div class="ausencia-card ${r?'rec':'perm'}"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><span class="aus-pill ${r?'rec':'perm'}">${r?'💡 Recomendación':'🗓️ Permiso'}</span><strong>${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span class="aus-txt">${r?(a.texto||''):(a.motivo||'')}</span></div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`}).join('')}
+function renderAusencias(){const w=document.getElementById('ausencias-list');ausencias.forEach(a=>a.visto=true);saveAll();updateAusBadge();if(!ausencias.length){w.innerHTML='<div class="card"><div class="empty"><div class="e-icon">✅</div><p>Sin ausencias ni recomendaciones</p></div></div>';return}const nr=ausencias.filter(a=>a.tipo==='recomendacion').length,nc=ausencias.filter(a=>a.tipo==='cambio_cita').length,np=ausencias.length-nr-nc;const sorted=[...ausencias].sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));w.innerHTML='<div class="aus-chips"><span class="aus-chip" style="background:#FFE2D3;color:#B8532B">🗓️ '+np+' permiso'+(np==1?'':'s')+'</span><span class="aus-chip" style="background:#DCEBFC;color:#2F6DA8">💡 '+nr+' recomendaci'+(nr==1?'ón':'ones')+'</span><span class="aus-chip" style="background:#DDF3E4;color:#2B7A4B">📅 '+nc+' cambio'+(nc==1?'':'s')+' de cita</span></div>'+sorted.map(a=>{const r=a.tipo==='recomendacion',cc=a.tipo==='cambio_cita';const cls=r?'rec':cc?'cam':'perm';const pill=r?'💡 Recomendación':cc?'📅 Cambio de cita':'🗓️ Permiso';let txt=r?(a.texto||''):(a.motivo||'');let extra='';if(cc){txt='<b>'+(a.cliNombre||'')+'</b>: '+(a.fechaNueva?'del '+fmtF(a.fecha)+' al '+fmtF(a.fechaNueva):'fecha actual '+fmtF(a.fecha))+'<br>'+(a.motivo||'');if(a.estado==='aplicado')extra='<div style="margin-top:6px;font-size:12px;font-weight:600;color:#2B7A4B">✅ Ya cambiada</div>';else if(a.fechaNueva)extra='<button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="aplicarCambioCita('+a.id+')">✅ Cambiar la cita a la nueva fecha</button>';else extra='<div style="margin-top:6px;font-size:12px;color:#7a7088">Sin nueva fecha: cámbiala o bórrala en Agenda.</div>';}return `<div class="ausencia-card ${cls}"><div class="avatar" style="background:${aC(a.miembroNombre)};color:white">${a.miembroNombre[0].toUpperCase()}</div><div class="ausencia-info"><span class="aus-pill ${cls}">${pill}</span><strong>${a.miembroNombre} — ${fmtF(a.fecha)}</strong><span class="aus-txt">${txt}</span>${extra}</div><button class="btn btn-danger btn-sm" onclick="delAusencia(${a.id})">×</button></div>`}).join('')}
 function renderMisPermisos(){
   var el=document.getElementById('mis-permisos');if(!el||!currentMember)return;
   var mios=(ausencias||[]).filter(a=>a.tipo!=='recomendacion'&&String(a.miembroId)===String(currentMember.id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   if(!mios.length){el.innerHTML='';return}
-  el.innerHTML='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;margin-top:14px"><div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink)">📋 Mis permisos solicitados</div>'+mios.map(a=>'<div style="padding:8px 0;border-top:1px solid var(--border);font-size:13px"><strong>'+fmtF(a.fecha)+'</strong> · <span style="color:var(--muted)">'+(a.visto?'✅ Gladys ya lo vio':'⏳ Enviado a Gladys')+'</span><div style="color:var(--muted);margin-top:2px">'+(a.motivo||'')+'</div></div>').join('')+'<div style="font-size:11px;color:var(--muted);margin-top:8px">Solo tú y Gladys ven esto.</div></div>'}
+  el.innerHTML='<div style="background:white;border:1px solid var(--border);border-radius:12px;padding:14px;text-align:left;margin-top:14px"><div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink)">📋 Mis permisos y avisos</div>'+mios.map(a=>'<div style="padding:8px 0;border-top:1px solid var(--border);font-size:13px"><strong>'+(a.tipo==='cambio_cita'?'📅 '+(a.cliNombre||'')+' · ':'')+fmtF(a.fecha)+'</strong> · <span style="color:var(--muted)">'+(a.estado==='aplicado'?'✅ Gladys cambió la cita':(a.visto?'✅ Gladys ya lo vio':'⏳ Enviado a Gladys'))+'</span><div style="color:var(--muted);margin-top:2px">'+(a.motivo||'')+'</div></div>').join('')+'<div style="font-size:11px;color:var(--muted);margin-top:8px">Solo tú y Gladys ven esto.</div></div>'}
 function delAusencia(id){ausencias=ausencias.filter(a=>a.id!==id);window._borrado=true;saveAll();window._borrado=false;renderAusencias()}
 function updateAusBadge(){const u=ausencias.filter(a=>!a.visto).length;['nb-aus','nb-aus2'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.display=u?'inline':'none';el.textContent=u}})}
 
@@ -1660,6 +1662,7 @@ function renderTeamView(){
     html+='<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
     html+='<button class="report-btn" data-cid="'+c.id+'" onclick="reportarIncidencia(this.dataset.cid)">⚠️ Incidencia</button>';
     html+='<button class="report-btn" data-cid="'+c.id+'" onclick="reportarCambioActividad(this.dataset.cid)">🔄 Cambio de actividad</button>';
+    if(!done) html+='<button class="report-btn" data-cid="'+c.id+'" onclick="pedirCambioFecha(this.dataset.cid)">📅 Cambió la fecha</button>';
     html+='</div>';
     if(c.incidencias&&c.incidencias.length) html+='<div style="margin-top:4px;font-size:12px;color:var(--terra)">⚠️ '+c.incidencias.length+' incidencia(s) reportada(s)</div>';
     if(c.cambiosActividad&&c.cambiosActividad.length) html+='<div style="font-size:12px;color:var(--muted)">🔄 '+c.cambiosActividad.length+' cambio(s) reportado(s)</div>';
@@ -2260,6 +2263,30 @@ function reportarCambioActividad(citaId){
   showToast('✅ Cambio reportado a Gladys');
 }
 
+function pedirCambioFecha(citaId){
+  citaId=Number(citaId);
+  var cita=citas.find(c=>c.id===citaId);if(!cita||!currentMember)return;
+  var o=document.getElementById('cf-ov');if(o)o.remove();
+  o=document.createElement('div');o.id='cf-ov';
+  o.style.cssText='position:fixed;inset:0;background:rgba(30,20,50,.65);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px';
+  o.innerHTML='<div style="background:white;border-radius:16px;padding:20px;width:100%;max-width:320px;font-family:DM Sans,sans-serif"><div style="font-weight:700;font-size:16px;color:#2D2640">📅 Cambió la fecha</div><div style="font-size:13px;color:#7a7088;margin:4px 0 12px">'+cita.cliNombre+' · fecha actual: <strong>'+fmtF(cita.fecha)+'</strong></div><label style="font-size:12px;font-weight:600">Nueva fecha (si ya la sabes)</label><input id="cf-fecha" type="date" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin:4px 0 10px"><label style="font-size:12px;font-weight:600">¿Qué pasó?</label><textarea id="cf-nota" rows="2" placeholder="Ej: Me la adelantaron, ya no necesito esta fecha" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #ddd;border-radius:10px;margin-top:4px;resize:none;font-family:inherit"></textarea><div style="font-size:11.5px;color:#7a7088;margin-top:6px">Gladys recibe el aviso y ella hace el cambio.</div><div style="display:flex;gap:8px;margin-top:12px"><button id="cf-no" style="flex:1;padding:10px;border:1px solid #ddd;background:white;border-radius:10px">Cancelar</button><button id="cf-ok" style="flex:1;padding:10px;border:0;background:#7C5CBF;color:white;border-radius:10px;font-weight:600">Enviar a Gladys</button></div></div>';
+  document.body.appendChild(o);
+  document.getElementById('cf-no').onclick=function(){o.remove();};
+  document.getElementById('cf-ok').onclick=function(){
+    var nf=document.getElementById('cf-fecha').value,nota=document.getElementById('cf-nota').value.trim();
+    if(!nf&&!nota){alert('Escribe qué pasó o elige la nueva fecha');return;}
+    ausencias.push({id:Date.now(),tipo:'cambio_cita',miembroId:currentMember.id,miembroNombre:currentMember.nombre,citaId:cita.id,cliNombre:cita.cliNombre,fecha:cita.fecha,fechaNueva:nf||'',motivo:nota||'Sin detalle',visto:false});
+    saveAll();o.remove();renderMisPermisos();showToast('✅ Aviso enviado a Gladys');
+  };
+}
+function aplicarCambioCita(id){
+  var a=ausencias.find(x=>x.id===id);if(!a||!a.fechaNueva)return;
+  var c=citas.find(x=>x.id===a.citaId);
+  if(!c){alert('No encontré esa cita. Puede que ya se haya borrado.');return;}
+  if(!confirm('¿Cambiar la cita de '+a.cliNombre+' del '+fmtF(a.fecha)+' al '+fmtF(a.fechaNueva)+'? Aplica para todas las que van en esa cita.'))return;
+  c.fecha=a.fechaNueva;a.estado='aplicado';
+  saveAll();renderAusencias();showToast('✅ Cita cambiada');
+}
 function enviarRecomendacion(){
   var txt=document.getElementById('rec-texto')?.value?.trim();
   if(!txt)return;
