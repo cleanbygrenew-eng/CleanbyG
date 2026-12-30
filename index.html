@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v64';
+    var APP_VERSION = '20260406-v65';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -468,7 +468,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       <div class="nav-item" onclick="showPage('historial')"><span class="ni">📖</span> Historial</div>
       <div class="nav-item" onclick="showPage('nomina')"><span class="ni">💼</span> Nómina</div>
     </nav>
-    <div class="sidebar-footer"><div class="logout-btn" onclick="logout()">← Cerrar sesión</div></div>
+    <div class="sidebar-footer"><div class="logout-btn" onclick="requestLogin('team')" style="margin-bottom:8px">🧹 Ir a Equipo</div><div class="logout-btn" onclick="logout()">← Cerrar sesión</div></div>
   </aside>
   <main class="admin-main">
 
@@ -705,7 +705,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
   <div class="team-portal">
     <div class="team-top-bar">
       <div><h1>Cleanby<span>G</span></h1><div class="team-who" id="team-who-label">—</div></div>
-      <button class="btn btn-ghost btn-sm" onclick="logout()">← Salir</button>
+      <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="requestLogin('admin')">🔐 Admin</button><button class="btn btn-ghost btn-sm" onclick="logout()">← Salir</button></div>
     </div>
     <div class="date-banner"><div><div class="dl">Hoy</div><div class="dv" id="team-date-val">—</div></div><div class="di">🧹</div></div>
     <div id="team-content"></div>
