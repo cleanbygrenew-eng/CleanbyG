@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v65';
+    var APP_VERSION = '20260406-v66';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -446,6 +446,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
     <h2>¿Quién eres? 👋</h2>
     <p>Selecciona tu nombre para ver tus tareas</p>
     <div class="member-list" id="member-list-btns"></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-ghost" style="flex:1;color:white;border-color:rgba(255,255,255,0.35)" onclick="goTo('screen-login')">← Volver</button><button class="btn btn-ghost" style="flex:1;color:white;border-color:rgba(255,255,255,0.35)" onclick="requestLogin('admin')">🔐 Admin</button></div>
   </div>
 </div>
 
