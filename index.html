@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v62';
+    var APP_VERSION = '20260406-v63';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -463,6 +463,7 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       <div class="nav-item" onclick="showPage('ingresos')"><span class="ni">💰</span> Ingresos</div>
       <div class="nav-item" onclick="showPage('equipo')"><span class="ni">👥</span> Equipo</div>
       <div class="nav-item" onclick="showPage('reglas')"><span class="ni">⭐</span> Reglas de oro</div>
+      <div class="nav-item" onclick="showPage('uso')"><span class="ni">📊</span> Uso del equipo</div>
       <div class="nav-item" onclick="showPage('ausencias')"><span class="ni">⚠️</span> Ausencias y recomendaciones <span class="nav-badge" id="nb-aus2" style="display:none">!</span></div>
       <div class="nav-item" onclick="showPage('historial')"><span class="ni">📖</span> Historial</div>
       <div class="nav-item" onclick="showPage('nomina')"><span class="ni">💼</span> Nómina</div>
@@ -602,6 +603,10 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
         <div style="margin-top:14px;text-align:right"><button class="btn btn-ghost btn-sm" onclick="borrarRegistroHoras()" style="color:#B00020">🗑️ Borrar TODO el registro de horas</button></div>
       </div>
     </div>
+    <div id="page-uso" class="page">
+      <div class="page-header"><div><h2>📊 Uso del equipo</h2><p>Cuántas veces entra cada persona a la app</p></div></div>
+      <div id="uso-wrap" style="max-width:760px"></div>
+    </div>
     <div id="page-reglas" class="page">
       <div class="page-header"><div><h2>⭐ Reglas de oro</h2><p>Lo primero que ve el equipo al entrar</p></div></div>
       <div class="card" style="max-width:700px">
@@ -739,6 +744,7 @@ let horasLog=JSON.parse(localStorage.getItem('cbg3_horas')||'[]');
 let horasRegistro=JSON.parse(localStorage.getItem('cbg3_horarios')||'[]');
 let semanasPagadas=JSON.parse(localStorage.getItem('cbg3_semanas_pagadas')||'[]');
 let reglasOro=localStorage.getItem('cbg3_reglas_oro')||'';
+let accesos=JSON.parse(localStorage.getItem('cbg3_accesos')||'[]');
 let masterTasks=JSON.parse(localStorage.getItem('cbg3_tasks_v3')||JSON.stringify([
   {id:1,t:'Barrer y trapear pisos',seccion:'General'},
   {id:2,t:'Aspirar alfombras y tapetes',seccion:'Aspirado'},
@@ -766,6 +772,7 @@ function saveAll(){
   localStorage.setItem('cbg3_horarios',JSON.stringify(horasRegistro));
   localStorage.setItem('cbg3_semanas_pagadas',JSON.stringify(semanasPagadas));
   localStorage.setItem('cbg3_reglas_oro',reglasOro);
+  localStorage.setItem('cbg3_accesos',JSON.stringify(accesos));
   if(window.saveToFirebase){
     var fbData = {updated: new Date().toISOString()};
     if(clientes.length>0||window._borrado) fbData.clientes=clientes;
@@ -779,6 +786,7 @@ function saveAll(){
     if(semanasPagadas.length>0||window._horasVaciadas) fbData.semanasPagadas=semanasPagadas;
     if(window._horasVaciadas) fbData.horasLog=horasLog;
     if(reglasOro||window._reglasEditadas) fbData.reglasOro=reglasOro;
+    if(accesos.length>0) fbData.accesos=accesos;
     window.saveToFirebase(fbData);
   }
 }
@@ -807,7 +815,7 @@ async function initTeamLogin(){
         else if(Array.isArray(data.horasRegistro)) horasRegistro=[];
         if(data.semanasPagadas&&data.semanasPagadas.length>0) semanasPagadas=data.semanasPagadas;
         else if(Array.isArray(data.semanasPagadas)) semanasPagadas=[];
-        if(typeof data.reglasOro==='string') reglasOro=data.reglasOro;
+        if(typeof data.reglasOro==='string') reglasOro=data.reglasOro; mergeAccesos(data.accesos);
       }
     }catch(e){console.error('Firebase error:',e);}
   }
@@ -827,8 +835,46 @@ function selectMember(id){
   if(m&&m.pin){pedirPin(m);return;}
   entrarMiembro(id);
 }
+function mergeAccesos(r){
+  if(!Array.isArray(r))return;
+  var m={};accesos.concat(r).forEach(function(a){if(a&&a.id)m[a.id]=a;});
+  accesos=Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return a.id-b.id;});
+}
+function registrarAcceso(m){
+  if(!m)return;
+  var now=Date.now(),ult=null;
+  for(var i=accesos.length-1;i>=0;i--){if(String(accesos[i].miembroId)===String(m.id)){ult=accesos[i];break;}}
+  if(ult&&now-ult.id<180000)return;
+  accesos.push({id:now,miembroId:m.id,nombre:m.nombre});
+  var lim=now-400*86400000;
+  accesos=accesos.filter(function(a){return a.id>=lim;});
+  saveAll();
+}
+function renderUso(){
+  var w=document.getElementById('uso-wrap');if(!w)return;
+  var now=Date.now(),d7=now-7*86400000,d30=now-30*86400000;
+  var act=equipo.filter(function(m){return m.activo!==false;});
+  var filas=act.map(function(m){
+    var mias=accesos.filter(function(a){return String(a.miembroId)===String(m.id);});
+    var u7=mias.filter(function(a){return a.id>=d7;}).length,u30=mias.filter(function(a){return a.id>=d30;});
+    var dias={};u30.forEach(function(a){dias[new Date(a.id).toDateString()]=1;});
+    var ult=mias.length?mias[mias.length-1].id:0;
+    return {n:m.nombre,total:mias.length,u7:u7,u30:u30.length,d30:Object.keys(dias).length,ult:ult};
+  }).sort(function(a,b){return b.u30-a.u30||b.total-a.total;});
+  var desde=accesos.length?new Date(accesos[0].id).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'';
+  var h='<div class="card"><p style="font-size:13px;color:var(--muted);margin-bottom:12px">'+(accesos.length?'Se cuenta desde el '+desde+'. Antes de esa fecha no se guardaba nada.':'Todavía no hay entradas guardadas. Se empiezan a contar cuando alguien del equipo entre con su nombre.')+'</p>';
+  h+='<div class="table-wrap"><table><thead><tr><th>Persona</th><th>Últimos 7 días</th><th>Últimos 30 días</th><th>Días distintos (30)</th><th>Total</th><th>Última entrada</th></tr></thead><tbody>';
+  filas.forEach(function(f){
+    var ult=f.ult?new Date(f.ult).toLocaleString('es-MX',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—';
+    var sin=!f.u30;
+    h+='<tr><td><strong>'+f.n+'</strong></td><td>'+f.u7+'</td><td>'+f.u30+'</td><td>'+f.d30+'</td><td>'+f.total+'</td><td style="font-size:12.5px;'+(sin?'color:var(--terra)':'')+'">'+ult+(sin&&accesos.length?' · sin entrar en 30 días':'')+'</td></tr>';
+  });
+  h+='</tbody></table></div><p style="font-size:11.5px;color:var(--muted);margin-top:10px">Cada vez que alguien toca su nombre para entrar cuenta como una entrada. Si entra varias veces en 3 minutos cuenta como una sola.</p></div>';
+  w.innerHTML=h;
+}
 function entrarMiembro(id){
   currentMember=equipo.find(m=>m.id===id);
+  registrarAcceso(currentMember);
   goTo('screen-team');
   initTeam();
 }
@@ -859,14 +905,14 @@ function applyFirebaseData(data){
   else if(Array.isArray(data.horasRegistro)) horasRegistro=[];
   if(data.semanasPagadas&&data.semanasPagadas.length>0) semanasPagadas=data.semanasPagadas;
   else if(Array.isArray(data.semanasPagadas)) semanasPagadas=[];
-  if(typeof data.reglasOro==='string') reglasOro=data.reglasOro;
+  if(typeof data.reglasOro==='string') reglasOro=data.reglasOro; mergeAccesos(data.accesos);
 }
 
 function refreshCurrentPage(){
   var pg=document.querySelector('.page.active');
   if(!pg) return;
   var id=pg.id.replace('page-','');
-  var fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,nomina:initNomina,historial:renderHistorial};
+  var fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,uso:renderUso,nomina:initNomina,historial:renderHistorial};
   if(fns[id]) fns[id]();
 }
 
@@ -892,9 +938,9 @@ function showPage(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
-  const labels={reglas:'Reglas de oro',dashboard:'Dashboard',clientes:'Clientes',agenda:'Agenda',tareas:'Tareas',ingresos:'Ingresos',equipo:'Equipo',ausencias:'Ausencias y recomendaciones',nomina:'Nómina',historial:'Historial'};
+  const labels={uso:'Uso del equipo',reglas:'Reglas de oro',dashboard:'Dashboard',clientes:'Clientes',agenda:'Agenda',tareas:'Tareas',ingresos:'Ingresos',equipo:'Equipo',ausencias:'Ausencias y recomendaciones',nomina:'Nómina',historial:'Historial'};
   document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim().startsWith(labels[id]||'NOPE')||n.textContent.includes(labels[id]||'NOPE'))n.classList.add('active')});
-  const fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,nomina:initNomina,historial:renderHistorial};
+  const fns={dashboard:renderDashboard,clientes:renderClientes,agenda:renderAgenda,tareas:renderMasterTasks,ingresos:renderIngresos,equipo:renderEquipo,ausencias:renderAusencias,reglas:renderReglasAdmin,uso:renderUso,nomina:initNomina,historial:renderHistorial};
   if(fns[id])fns[id]();
   closeSidebar();
 }
@@ -1463,7 +1509,7 @@ async function initTeam(){
       else if(Array.isArray(data.horasRegistro)) horasRegistro=[];
       if(Array.isArray(data.horasLog)&&!data.horasLog.length) horasLog=[];
       if(data.semanasPagadas) semanasPagadas=data.semanasPagadas;
-      if(typeof data.reglasOro==='string') reglasOro=data.reglasOro;
+      if(typeof data.reglasOro==='string') reglasOro=data.reglasOro; mergeAccesos(data.accesos);
       if(currentMember) currentMember=equipo.find(m=>m.id===currentMember.id)||currentMember;
       renderTeamView();
     });
