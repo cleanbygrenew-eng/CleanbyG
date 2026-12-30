@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v63';
+    var APP_VERSION = '20260406-v64';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -793,7 +793,7 @@ function saveAll(){
 
 // ── LOGIN ──
 let loginTarget=null;
-function requestLogin(t){loginTarget=t;const a=t==='admin';document.getElementById('pw-title').textContent=a?'🔐 Administración':'🧹 Acceso equipo';document.getElementById('pw-desc').textContent=a?'Contraseña de administrador':'Contraseña del equipo';document.getElementById('pw-input').value='';document.getElementById('pw-error').style.display='none';document.getElementById('pw-modal').classList.add('open');setTimeout(()=>document.getElementById('pw-input').focus(),200)}
+function requestLogin(t){loginTarget=t;if(t==='team'){goTo('member-select-screen');initTeamLogin();return}const a=t==='admin';document.getElementById('pw-title').textContent=a?'🔐 Administración':'🧹 Acceso equipo';document.getElementById('pw-desc').textContent=a?'Contraseña de administrador':'Contraseña del equipo';document.getElementById('pw-input').value='';document.getElementById('pw-error').style.display='none';document.getElementById('pw-modal').classList.add('open');setTimeout(()=>document.getElementById('pw-input').focus(),200)}
 function confirmLogin(){const v=document.getElementById('pw-input').value,ok=loginTarget==='admin'?v===ADMIN_PW:v===TEAM_PW;if(!ok){document.getElementById('pw-error').style.display='block';document.getElementById('pw-input').value='';document.getElementById('pw-input').focus();return}closePwModal();if(loginTarget==='admin'){goTo('screen-admin');initAdmin()}else{goTo('member-select-screen');initTeamLogin();}}
 function closePwModal(){document.getElementById('pw-modal').classList.remove('open')}
 function logout(){currentMember=null;goTo('screen-login')}
