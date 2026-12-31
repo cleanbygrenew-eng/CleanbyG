@@ -28,7 +28,7 @@ var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL
       });
     }
     // Version check
-    var APP_VERSION = '20260406-v67';
+    var APP_VERSION = '20260406-v68';
     if(localStorage.getItem('cbg_version') !== APP_VERSION) {
       localStorage.setItem('cbg_version', APP_VERSION);
       window.location.reload(true);
@@ -636,9 +636,9 @@ tbody tr:hover td{background:rgba(248,245,240,0.7)}
       <div class="form-group"><label>Precio ($)</label><input id="cp" type="number" placeholder="500"></div>
       <div class="form-group" style="grid-column:1/-1"><label>⏱️ Tiempo estimado según cuántas van (en horas)</label>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">
-          <div><input id="t1" type="number" step="0.25" min="0" placeholder="1 pers."></div><div><input id="t2" type="number" step="0.25" min="0" placeholder="2 pers."></div><div><input id="t3" type="number" step="0.25" min="0" placeholder="3 pers."></div><div><input id="t4" type="number" step="0.25" min="0" placeholder="4 pers."></div><div><input id="t5" type="number" step="0.25" min="0" placeholder="5 pers."></div>
+          <div><input id="t1" type="text" inputmode="text" autocomplete="off" placeholder="1 pers."></div><div><input id="t2" type="text" inputmode="text" autocomplete="off" placeholder="2 pers."></div><div><input id="t3" type="text" inputmode="text" autocomplete="off" placeholder="3 pers."></div><div><input id="t4" type="text" inputmode="text" autocomplete="off" placeholder="4 pers."></div><div><input id="t5" type="text" inputmode="text" autocomplete="off" placeholder="5 pers."></div>
         </div>
-        <small style="color:var(--muted);font-size:11px">Ej: 3.5 = 3 horas y media. Deja vacío lo que no uses.</small></div>
+        <small style="color:var(--muted);font-size:11px">Escribe horas y minutos, por ejemplo 3:30 (3 horas y media) o 4:00. Deja vacío lo que no uses.</small></div>
       <div class="form-group" style="grid-column:1/-1"><label>Procedimientos específicos</label><textarea id="cpro" rows="4" placeholder="Describe cómo se limpia esta casa: orden de los cuartos, productos a usar, instrucciones especiales, preferencias del cliente..."></textarea></div>
     </div>
     <div class="modal-sep">Tareas de este cliente</div>
@@ -1063,7 +1063,9 @@ function getSeccionProcedimientos(){
   // Procedimientos now stored in cpro field as general text
   return {};
 }
-function leerTiempos(){var o={};for(var i=1;i<=5;i++){var el=document.getElementById('t'+i);var v=el?parseFloat(el.value):NaN;if(!isNaN(v)&&v>0)o[i]=v;}return o;}
+function parseHrs(x){x=String(x||'').trim().toLowerCase().replace(',','.');if(!x)return NaN;var m=x.match(/^(\d+)\s*(?::|h|hr|hrs)\s*(\d{0,2})\s*(?:m|min)?$/);if(m)return parseInt(m[1],10)+(m[2]?parseInt(m[2],10):0)/60;return parseFloat(x);}
+function hrsATexto(h){var t=Math.round(Number(h)*60),hh=Math.floor(t/60),mm=t%60;return hh+':'+(mm<10?'0':'')+mm;}
+function leerTiempos(){var o={};for(var i=1;i<=5;i++){var el=document.getElementById('t'+i);var v=el?parseHrs(el.value):NaN;if(!isNaN(v)&&v>0)o[i]=v;}return o;}
 function fmtHrs(h){h=Number(h);var t=Math.round(h*60),hh=Math.floor(t/60),mm=t%60;if(!hh)return mm+' min';return hh+' h'+(mm?' '+mm+' min':'');}
 function tiempoEst(cli,n){
   if(!cli||!cli.tiempos||!Object.keys(cli.tiempos).length||!n)return '';
@@ -1179,7 +1181,7 @@ function editCliente(id){
   document.getElementById('cd').value=c.dir||'';
   document.getElementById('cf').value=c.freq||'Semanal';
   document.getElementById('cp').value=c.precio||'';
-  for(var ti=1;ti<=5;ti++){var tel=document.getElementById('t'+ti);if(tel)tel.value=(c.tiempos&&c.tiempos[ti])||'';}
+  for(var ti=1;ti<=5;ti++){var tel=document.getElementById('t'+ti);if(tel)tel.value=(c.tiempos&&c.tiempos[ti])?hrsATexto(c.tiempos[ti]):'';}
   var cno=document.getElementById('cno');if(cno)cno.value=c.notas||'';
   if(document.getElementById('cpro')) document.getElementById('cpro').value=c.procedimientos||'';
   document.getElementById('m-cliente').dataset.editId=id;
